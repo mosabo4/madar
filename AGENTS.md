@@ -48,6 +48,7 @@ The owner found an earlier version too complicated and asked for the simplest th
 - What the owner answers does not wake an assistant. The answer stays in sight (`answersLeft` in `src/core/work.ts`, `#/todo`) until somebody acts on it and says what was done.
 - An idea is kept for its time (`#/ideas`): an assistant carries it out or reminds of it at the stage that it names, and never starts one without a stage.
 - The timeline (`#/timeline`, `src/core/story.ts`) shows only days that were written down, and says so when a beginning is only the oldest trace.
+- All projects stand in one picture of time, and the legend stands outside it, in the order of the threads. There the colour alone names a project, so it wears `mark()` and not `wear()`: those shades were measured to be told apart.
 - How wide a thread is counts traces of work, records and changes to the code, and never hours. The tool counts the code (`end --code`, `work`) into `projects/<name>/activity.json`: days and numbers, no word of the code.
 - Two accounts of one tool are two assistants (`twin`). They sign alike, so only the `Agent:` line tells them apart, and an account that is not known is asked for (`surely` in `tool/cli.ts`).
 - A number that cannot be measured is said to be unknown. Nothing is guessed, and a missing value is a gap, never a zero.
@@ -59,7 +60,7 @@ The owner chose the look from a video: a dark galaxy with a wire globe, a brain 
 
 - Dark only. Colours are in `src/styles/base.css` and `src/space/tints.ts`; every project keeps its own. Orange (`--hot`) is only for what waits for the reader, red only for what went wrong, violet (`--found`) only for what a search found.
 - Words are Vazirmatn, large and light; codes and paths are Cascadia Mono. Nothing smaller than 15px; what is read is 16px or more; fields are 16px or more, or an iPhone zooms in.
-- A heading stands without a small label on top of it; the one exception is the count above a question («السؤال 1 من 5»), because it says how much is left. Facts are not strung together with dots, and links carry no arrow.
+- A heading stands without a small label on top of it; the one exception is the count above a question («السؤال 1 من 5»), because it says how much is left. Facts are not strung together with dots, and links carry no arrow. The small arrow over the timeline is the owner's wish: it shows which way the days go.
 - Colour never says something alone.
 - It must work without WebGL, with reduced motion, by keyboard and on a phone held upright.
 

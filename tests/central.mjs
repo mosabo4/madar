@@ -188,6 +188,15 @@ walk("كثافة العمل: يُقال متى كثر، ويُعدّ كل يوم
   await t.go("#/timeline");
   await t.says(/يومي[\s\S]*أكثر العمل بين/);
   ok((await t.p.locator(".track svg path").count()) >= 4, "a thread is not drawn");
+  // one picture for all, the days over it, and the legend outside it in the same order
+  await same(() => t.p.locator(".chart").count(), 1, "the projects are not in one picture");
+  await t.says(/اليوم، \d+/);
+  const lanes = await t.p.locator(".chart .lane").evaluateAll((l) => l.map((x) => [x.title, x.style.getPropertyValue("--tint")].join())),
+    legend = await t.p
+      .locator(".legend li")
+      .evaluateAll((l) => l.map((x) => [x.querySelector(".row-name").textContent, x.style.getPropertyValue("--tint")].join()));
+  ok(lanes.length >= 4 && lanes.join("|") === legend.join("|"), `the legend does not say what the colours are: ${lanes} / ${legend}`);
+  ok(new Set(lanes.map((x) => x.split(",").at(-1))).size === lanes.length, "two projects wear one colour");
   await t.tap(/^يومي/);
   await t.says(/أكثر العمل بين[\s\S]*17 تعديلًا على الكود/);
   ok((await t.p.locator(".alone .track").boundingBox()).width > 250, "the thread of the project has no room");

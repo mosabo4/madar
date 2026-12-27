@@ -1,33 +1,99 @@
-/* Projects on one line of time: threads of light from the day each began. */
-.scale {
-  position: relative;
-  height: 30px;
+/* Projects in one picture of time: a thread of light for each, from the day it began. */
+.axis {
   margin-top: 34px;
-  border-bottom: 1px solid var(--hair);
-  font-size: 15px;
-  color: var(--quiet);
 }
-.scale span {
-  position: absolute;
-  top: 0;
+.ends {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 16px;
+  color: var(--soft);
   white-space: nowrap;
 }
-.scale .now {
-  inset-inline-end: 0;
-  color: var(--soft);
+/* the way the days go */
+.ends i {
+  position: relative;
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, transparent, var(--quiet));
 }
-.threads > li + li {
-  border-top: 1px solid var(--hair);
+.ends i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--quiet);
+  border-width: 0 0 1px 1px;
+  transform: rotate(45deg);
 }
-.threads a {
+.plot {
+  position: relative;
+  margin: 14px 7px 0;
+  padding: 34px 0 6px;
+}
+.month {
+  position: absolute;
+  inset-block: 0;
+  padding-inline-start: 7px;
+  border-inline-start: 1px solid var(--hair);
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.lane {
+  display: block;
+  position: relative;
+  transition: opacity var(--quick);
+}
+.picking .lane:not(.lit) {
+  opacity: 0.25;
+}
+/* what each colour means */
+.legend {
+  margin-top: 30px;
+}
+.legend section + section {
+  margin-top: 26px;
+}
+.legend h2 {
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--quiet);
+}
+@media (min-width: 1000px) {
+  .legend ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 24px;
+  }
+}
+.legend a {
   display: grid;
-  padding: 18px 0 14px;
+  position: relative;
+  padding: 9px 0;
+  padding-inline-start: 30px;
+}
+.legend i {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 18px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tint) 60%, transparent);
+}
+.legend a:hover .row-name {
+  text-decoration: underline;
+  text-underline-offset: 6px;
 }
 .track {
   display: block;
   position: relative;
   height: 44px;
-  margin: 6px 7px 0;
 }
 .track i {
   position: absolute;
@@ -72,19 +138,6 @@
 }
 .track.active .to {
   animation: glow 3.4s ease-in-out infinite;
-}
-.threads a:hover svg,
-.threads a:focus-visible svg {
-  filter: drop-shadow(0 0 16px var(--tint));
-}
-.threads .rush {
-  color: var(--ink);
-}
-.alone .scale {
-  margin-top: 40px;
-}
-.alone .track {
-  margin-top: 20px;
 }
 @keyframes glow {
   50% {

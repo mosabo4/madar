@@ -14,6 +14,21 @@ export const COLORS = Object.keys(TINTS) as Color[];
 export const tintOf = (c?: string) => TINTS[c as Color] ?? TINTS.violet;
 /** A page part that belongs to a project carries its colour. */
 export const wear = (c?: string) => ({ "--tint": tintOf(c).hex }) as Record<string, string>;
+/**
+ * The same colours where the colour alone tells one project from another, as in the timeline: further apart than the stars are, also for
+ * eyes that see red and green alike. The first five differ most. A new colour is measured before it is added.
+ */
+const MARKS: Record<Color, string> = {
+  violet: "#7F6EAF",
+  ice: "#79B8ED",
+  rose: "#F18DB5",
+  mint: "#43B966",
+  sand: "#E5C226",
+  lilac: "#C751D9",
+  sky: "#058DFA",
+  coral: "#AB6646",
+};
+export const mark = (c?: string) => ({ "--tint": MARKS[c as Color] ?? MARKS.violet }) as Record<string, string>;
 export type Rgb = readonly [number, number, number];
 export const rgb = (hex: string): Rgb => {
   const n = parseInt(hex.slice(1), 16);

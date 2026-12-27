@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useId, useState } from "preact/hooks";
 import { all, str, type Memory, type Rec } from "../core/memory";
 import { titleOf } from "../core/schema";
@@ -9,14 +10,14 @@ import { amend, why } from "../state/records";
 import { toProject, toTimeline } from "../state/route";
 import { projects } from "../state/store";
 import { say } from "../state/toast";
-import { wear } from "../space/tints";
+import { mark } from "../space/tints";
 import { N, count, countOf, day, daysBetween, toDate } from "../words";
 import { Btn, Empty } from "../ui/bits";
 import { Live } from "../ui/Live";
 import { Screen } from "../ui/Screen";
 import { projectBy } from "./Form";
 
-/** The projects as threads of light on one line of time. It runs from the right, where the oldest began, to the left, where today is. */
+/** The projects as threads of light in one picture of time; what each colour means stands outside it. It runs from the right, where the oldest began, to the left, where today is. */
 interface Thread {
   r: Rec;
   span: Span;
@@ -73,6 +74,12 @@ function marksOf(from: string, to: string): { day: string; name: string }[] {
 export function Timeline() {
   const m = memory.value,
     { today } = settings(),
+    [lit, setLit] = useState(""),
+    // a finger opens the project at once; only a mouse that moves points at it first
+    point = (id: string) => ({
+      onPointerMove: (e: PointerEvent) => e.pointerType === "mouse" && setLit(id),
+      onPointerLeave: () => setLit(""),
+    }),
     threads = all(m, "project").flatMap((r) => threadOf(m, r, today) ?? []),
     first = threads.map((t) => t.span.from).sort()[0] ?? today,
     at = placeIn(first, today),
@@ -81,7 +88,8 @@ export function Timeline() {
       ["يُعمل عليها الآن", of("active", "idea")],
       ["متوقفة", of("paused")],
       ["انتهت", of("done").sort((a, b) => b.span.to.localeCompare(a.span.to))],
-    ];
+    ],
+    rows = groups.flatMap(([, list]) => list);
   if (!threads.length)
     return (
       <Screen title="الخط الزمني">
@@ -89,33 +97,50 @@ export function Timeline() {
       </Screen>
     );
   return (
-    <Screen kind="times" title="الخط الزمني" say="كل خيط مشروع. يعرض ويضيء حيث كثر العمل، ويرقّ حيث قلّ.">
-      <Scale from={first} today={today} />
-      {groups.map(
-        ([title, list]) =>
-          list.length > 0 && (
-            <section class="group" key={title}>
-              <div class="head">
+    <Screen kind="times" title="الخط الزمني" say="يعرض الخيط ويضيء حيث كثر العمل.">
+      <div class={`chart ${lit ? "picking" : ""}`}>
+        <Axis from={first} today={today}>
+          {rows.map((t) => (
+            // the names below lead to the same places and in the same order, so a reader that listens needs only those
+            <a
+              key={t.r.id}
+              class={`lane ${lit === t.r.id ? "lit" : ""}`}
+              href={toTimeline(slugFor(t.r.id))}
+              title={t.r.title}
+              style={mark(colorOf(t.r))}
+              tabIndex={-1}
+              aria-hidden
+              {...point(t.r.id)}
+            >
+              <Track t={t} at={at} today={today} />
+            </a>
+          ))}
+        </Axis>
+      </div>
+      <div class="legend">
+        {groups.map(
+          ([title, list]) =>
+            list.length > 0 && (
+              <section key={title}>
                 <h2>{title}</h2>
-                <span class="head-n">{list.length}</span>
-              </div>
-              <ul class="threads">
-                {list.map((t) => (
-                  <li key={t.r.id} style={wear(colorOf(t.r))}>
-                    <a href={toTimeline(slugFor(t.r.id))}>
-                      <span class="row-name" dir="auto">
-                        {t.r.title}
-                      </span>
-                      <span class="row-say">{wordsFor(t, today)}</span>
-                      {t.rush && <span class="row-say rush">{`أكثر العمل ${between(t.rush)}`}</span>}
-                      <Track t={t} at={at} today={today} />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ),
-      )}
+                <ul>
+                  {list.map((t) => (
+                    <li key={t.r.id} style={mark(colorOf(t.r))}>
+                      <a href={toTimeline(slugFor(t.r.id))} {...point(t.r.id)}>
+                        <i aria-hidden />
+                        <span class="row-name" dir="auto">
+                          {t.r.title}
+                        </span>
+                        <span class="row-say">{wordsFor(t, today)}</span>
+                        {t.rush && <span class="row-say">{`أكثر العمل ${between(t.rush)}`}</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ),
+        )}
+      </div>
     </Screen>
   );
 }
@@ -160,19 +185,24 @@ function Track({ t, at, today }: { t: Thread; at: (d: string) => number; today: 
     </span>
   );
 }
-/** The months or years over a line of time. */
-function Scale({ from, today }: { from: string; today: string }) {
+/** A line of time: over it the first day, a small arrow the way the days go, and today; under that the months, each with a line down through the threads. */
+function Axis({ from, today, children }: { from: string; today: string; children: ComponentChildren }) {
   const at = placeIn(from, today);
   return (
-    <div class="scale" aria-hidden>
-      {marksOf(from, today)
-        .filter((x) => at(x.day) > 8 && at(x.day) < 74)
-        .map((x) => (
-          <span key={x.day} style={{ insetInlineStart: `${at(x.day)}%` }}>
-            {x.name}
+    <div class="axis">
+      <div class="ends" aria-hidden>
+        <span>{day(from)}</span>
+        <i />
+        <span>{`اليوم، ${day(today)}`}</span>
+      </div>
+      <div class="plot">
+        {marksOf(from, today).map((x) => (
+          <span class="month" key={x.day} style={{ insetInlineStart: `${at(x.day)}%` }} aria-hidden>
+            {at(x.day) < 88 && x.name}
           </span>
         ))}
-      <span class="now">اليوم</span>
+        {children}
+      </div>
     </div>
   );
 }
@@ -227,12 +257,13 @@ export function Story({ id }: { id: string }) {
         </div>
       )}
       {t && (
-        <div class="alone" style={wear(colorOf(r))}>
-          <Scale from={t.span.from} today={today} />
-          <Track t={t} at={placeIn(t.span.from, today)} today={today} />
+        <div class="alone" style={mark(colorOf(r))}>
+          <Axis from={t.span.from} today={today}>
+            <Track t={t} at={placeIn(t.span.from, today)} today={today} />
+          </Axis>
         </div>
       )}
-      <ol class="story" style={wear(colorOf(r))}>
+      <ol class="story" style={mark(colorOf(r))}>
         {span && (
           <li class={span.to ? "shut" : "alight"}>
             <b>{span.to ? `انتهى، ${day(span.to)}` : "اليوم"}</b>
