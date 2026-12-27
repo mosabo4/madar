@@ -31,6 +31,7 @@ describe("the way of a project through time", () => {
       sureTo: false,
     });
     expect(span("status: active\ncreated: 2026-03-20")).toMatchObject({ from: "2026-03-04", sureFrom: false });
+    expect(span("status: active\ntrace: 2026-02-01")).toMatchObject({ from: "2026-02-01", sureFrom: false });
     expect(span("status: done\nstarted: 2026-01-02\nended: 2026-04-01")).toMatchObject({ to: "2026-04-01", sureTo: true });
     expect(span("status: done\nstarted: 2026-01-02")).toMatchObject({ to: "2026-03-04", sureTo: false });
     // a project that is only an idea has not begun

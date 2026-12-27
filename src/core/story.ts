@@ -35,7 +35,7 @@ export function spanOf(m: Memory, r: Rec, moments: readonly Moment[] = momentsOf
   const began = dayIn(r.data.started),
     over = r.status === "done",
     ended = over ? dayIn(r.data.ended) : "",
-    known = [moments[0]?.day ?? "", dayIn(r.created) || dayIn(dayOf(r))].filter(Boolean).sort()[0] ?? "",
+    known = [dayIn(r.data.trace), moments[0]?.day ?? "", dayIn(r.created) || dayIn(dayOf(r))].filter(Boolean).sort()[0] ?? "",
     from = began || (r.status === "idea" ? "" : known);
   if (!from) return undefined;
   const to = over ? ended || moments.at(-1)?.day || dayIn(r.data.updated) || from : "";

@@ -29,7 +29,7 @@ export function lasted(from: string, to: string): string {
   return n < 60 ? countOf(n, N.day) : n < 700 ? countOf(Math.round(n / 30.4), N.month) : countOf(Math.round(n / 365), N.year);
 }
 function wordsFor({ r, span }: Thread, today: string): string {
-  const from = `${span.sureFrom ? "بدأ" : "أول ما سُجّل منه"} في ${day(span.from)}`;
+  const from = `${span.sureFrom ? "بدأ" : "أقدم أثر له"} في ${day(span.from)}`;
   if (span.to) return `${from}، وانتهى في ${day(span.to)} بعد ${lasted(span.from, span.to)}`;
   return `${from}، قبل ${lasted(span.from, today)}${r.status === "paused" ? "، وهو متوقف الآن" : ""}`;
 }
@@ -205,7 +205,7 @@ export function Story({ id }: { id: string }) {
         ))}
         {span && list.length <= most && (
           <li class="begin">
-            <b>{`${span.sureFrom ? "البداية" : "أول ما سُجّل"}، ${day(span.from)}`}</b>
+            <b>{`${span.sureFrom ? "البداية" : "أقدم أثر معروف"}، ${day(span.from)}`}</b>
           </li>
         )}
       </ol>

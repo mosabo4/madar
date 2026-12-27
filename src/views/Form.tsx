@@ -135,6 +135,7 @@ const SILENT = new Set([
     "applied",
     "done_by",
     "ended",
+    "trace",
   ]),
   /** what the owner adds is approved by that alone */ OWN: Record<string, Data> = {
     rule: { status: "approved", kind: "default" },
