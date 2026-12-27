@@ -41,6 +41,16 @@ var e=`{
       },
       "default": "active"
     },
+    "started": {
+      "type": "string",
+      "title": "بدأ في",
+      "format": "date"
+    },
+    "ended": {
+      "type": "string",
+      "title": "انتهى في",
+      "format": "date"
+    },
     "stage": {
       "type": "string",
       "title": "المرحلة",
