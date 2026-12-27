@@ -17,9 +17,9 @@ var e=`#!/usr/bin/env node
 // TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 // THIS SOFTWARE.
 import { createRequire } from "node:module";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 // \\0rolldown/runtime.js
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
@@ -7177,6 +7177,16 @@ var ideasKept = (m, project = "") => all(m, "idea").filter((r) => r.status === "
 var waitingHandoffs = (m, agent = "") => all(m, "handoff").filter((h) => h.status === "waiting" && (!agent || !str(h.data.to) || str(h.data.to) === "any" || str(h.data.to) === agent));
 // src/core/agents.ts
 var trailer = (body, name) => new RegExp(\`^\${name}:[ \\\\t]*(.+)$\`, "im").exec(body)?.[1]?.trim() ?? "";
+/** The accounts of one tool: the owner may have several, and each is an assistant of its own. */
+function twinsOf$1(m, id) {
+	const root = str(m.records.get(id)?.data.twin) || id;
+	return all(m, "agent").filter((r) => r.id === root || str(r.data.twin) === root);
+}
+/** What only names the tool proves an account while it is the only one. After a second one joined, such a change belongs to nobody known. */
+function only(m, id, day) {
+	const root = str(m.records.get(id)?.data.twin) || id;
+	return twinsOf$1(m, id).some((r) => r.id !== root && r.created.slice(0, 10) <= day.slice(0, 10)) ? "" : root;
+}
 /** Who made a change: an agent by its line in the message or by its known signature, else the owner by the account, else nobody known. */
 function whoDid(m, a, owners) {
 	const said = trailer(a.body, "Agent");
@@ -7185,7 +7195,7 @@ function whoDid(m, a, owners) {
 		if (m.records.get(id)?.type === "agent") return id;
 	}
 	const words = \`\${a.title}\\n\${a.body}\`.toLowerCase();
-	for (const g of all(m, "agent")) if (strings(g.data.signs).some((s) => s && words.includes(s.toLowerCase()))) return g.id;
+	for (const g of all(m, "agent")) if (strings(g.data.signs).some((s) => s && words.includes(s.toLowerCase()))) return only(m, g.id, a.date);
 	const names = [a.author, a.login ?? ""].map((n) => n.toLowerCase().trim()).filter(Boolean);
 	for (const g of all(m, "agent")) if (strings(g.data.names).some((n) => names.includes(n.toLowerCase()))) return g.id;
 	return owners.some((o) => names.includes(o.toLowerCase())) ? "owner" : "";
@@ -8338,6 +8348,27 @@ function breaches(m, touches, who, message) {
 	}
 	return out;
 }
+// src/core/story.ts
+/** How many changes the code of a project had on each day, counted by the tool from the history of its repository. */
+var ACTIVITY = "activity.json";
+function readActivity(text) {
+	try {
+		const { repos } = JSON.parse(text ?? "");
+		return Object.fromEntries(Object.entries(repos ?? {}).map(([k, days]) => [k, Object.fromEntries(Object.entries(days ?? {}).filter(([d, n]) => /^\\d{4}-\\d{2}-\\d{2}$/.test(d) && Number.isInteger(n) && n > 0))]));
+	} catch {
+		return {};
+	}
+}
+/** A new count joins the old one. A copy may hold only the end of a history, so the larger number of a day stays. */
+function writeActivity(had, repo, days) {
+	const all = { ...had[repo] };
+	for (const [d, n] of Object.entries(days)) all[d] = Math.max(all[d] ?? 0, n);
+	const repos = Object.fromEntries(Object.entries({
+		...had,
+		[repo]: all
+	}).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))]));
+	return \`\${JSON.stringify({ repos }, null, 2)}\\n\`;
+}
 // tool/git.ts
 /** The little of git that the tool needs. Nothing here rewrites history: a commit is built on top of the newest one, or not at all. */
 var Refused = class extends Error {};
@@ -8827,6 +8858,7 @@ var HELP = \`ذاكرة مشتركة: أداة واحدة للقراءة وال�
   guard    [--base ..] [--head ..]   هل بقي كل وكيل داخل صلاحياته
   stats                       أعداد من السجلات والتعديلات الفعلية
   index    [--out <مجلد>]      فهارس مولّدة لمن لا يستطيع تشغيل الأداة، على الفرع index أو في مجلد
+  work     --project <مشروع> --code <مجلد>   عدّ أيام العمل على كود المشروع، لخطه الزمني
   export   --out <ملف.json>    الذاكرة كاملة في ملف واحد
   hook                        يفحص تعديلاتك قبل كل push
   migrate                     ينقل ذاكرة قديمة إلى الصيغة الحالية
@@ -8839,7 +8871,8 @@ function parseArgs(argv) {
 		"json",
 		"help",
 		"all",
-		"quiet"
+		"quiet",
+		"sure"
 	]);
 	for (let i = 0; i < argv.length; i++) {
 		const a = argv[i];
@@ -8869,6 +8902,21 @@ function agentId(d, m, must = true) {
 	const r = lookup(m, w, "agent");
 	if (!r) throw new Refused(\`لا يوجد وكيل مسجل باسم \${w}. سجّل نفسك أولًا:\\n  node system/tools/memory.mjs new agent --slug \${slugOf(w) || "my-agent"} --title "\${w}" --set tool="..." --set connects=git --agent \${slugOf(w) || "my-agent"}\`);
 	return r.id;
+}
+/** With two accounts of one tool nobody can tell from outside which one is speaking. It is asked once, and never guessed. */
+function surely(d, m, id) {
+	const mine = twinsOf$1(m, id).filter((r) => r.status === "registered").sort((a, b) => str(a.data.twin).localeCompare(str(b.data.twin)));
+	if (mine.length < 2 || d.a.sure === true) return id;
+	const env = d.env.MEMORY_AGENT && lookup(m, d.env.MEMORY_AGENT, "agent");
+	if (env && mine.some((r) => r.id === env.id)) return env.id;
+	if (d.repo.config("memory.account") === id) return id;
+	const slug = (r) => folderOf(r.path).split("/").at(-1);
+	throw new Refused([
+		\`لصاحب الذاكرة \${mine.length} من الحسابات في هذه الأداة، ولكل حساب سجل:\`,
+		...mine.map((r) => \`- \${r.title}: --agent \${slug(r)}\`),
+		"إذا كانت تعليمات حسابك أو رسالته تقول أيها أنت، فأعد الأمر بالاسم الصحيح ومعه --sure.",
+		"إذا لم تعرف فاسأله: «من أي حساب أعمل الآن؟». لا تخمّن."
+	].join("\\n"));
 }
 var sessionId = (d) => one(d.a, "session") || d.env.MEMORY_SESSION || d.repo.config("memory.session");
 /** The names a change is signed with, when the machine has none of its own. */
@@ -8945,6 +8993,39 @@ var asking = (q) => [
 	strings(q.data.options).length ? \`  الخيارات: \${strings(q.data.options).join("، ")}\` : ""
 ].filter(Boolean).join("\\n");
 /** What the owner said and nobody has acted on: answers in records, and the older notes with answers to the lines of tables. */
+/** Counts the changes to the code of a project by day, for its timeline. Only numbers reach the memory, and no word of the code. */
+function counted(d) {
+	const at = resolve(d.cwd, one(d.a, "code")), git = (...a) => {
+		const r = spawnSync("git", [
+			"-C",
+			at,
+			...a
+		], {
+			encoding: "utf8",
+			maxBuffer: 1 << 28
+		});
+		return r.status === 0 ? r.stdout.trim() : "";
+	}, top = git("rev-parse", "--show-toplevel");
+	if (!top) throw new Refused(\`لا يوجد مستودع Git في \${at}\`);
+	const days = {};
+	for (const x of git("log", "--no-merges", "--format=%ad", "--date=short").split("\\n")) if (x) days[x] = (days[x] ?? 0) + 1;
+	const name = (git("remote", "get-url", "origin") || top).replace(/\\.git$/, "").split(/[/:]/).at(-1);
+	let same = false;
+	const saved = write(d, (m, files) => {
+		const session = sessionId(d) ? lookup(m, sessionId(d), "session") : void 0, project = target(d, m).project ?? m.records.get(session?.project ?? "");
+		if (!project) throw new Refused("لأي مشروع هذا الكود؟ --project <المشروع>");
+		const path = \`\${folderOf(project.path)}/\${ACTIVITY}\`, src = files.find((f) => f.path === path)?.text, text = writeActivity(readActivity(src), name, days);
+		same = text === src;
+		if (same) return void 0;
+		const agent = agentId(d, m);
+		return {
+			message: signed(\`أيام العمل على \${name}\`, agent, sessionId(d)),
+			files: { [path]: text },
+			agent
+		};
+	});
+	return \`أيام العمل المعدودة في \${name}: \${Object.keys(days).length}\\n\${same ? "لا جديد فيها." : saved}\`;
+}
 function said(m, project = "", most = 20) {
 	const list = answersLeft(m, project), notes = notesLeft(m, project), n = list.length + notes.length, flat = (s, k) => s.replace(/\\s+/g, " ").length > k ? \`\${s.replace(/\\s+/g, " ").slice(0, k)}…\` : s.replace(/\\s+/g, " "), home = (r) => !project && r.project ? \` (\${m.records.get(r.project)?.title ?? r.project})\` : "";
 	if (!n) return "";
@@ -9014,7 +9095,7 @@ function problems(files, names) {
 		bad.push(\`\${MARKER}: ليس JSON صالحًا\`);
 	}
 	if (configOf(files).format > 1) bad.push(\`\${MARKER}: الصيغة \${configOf(files).format} أحدث من هذه الأداة (1). حدّث system/tools\`);
-	for (const f of files) if (f.path.endsWith(".json") && (f.path.startsWith("system/") || /tokens\\.json$/.test(f.path))) try {
+	for (const f of files) if (f.path.endsWith(".json") && (f.path.startsWith("system/") || /(?:tokens|activity)\\.json$/.test(f.path))) try {
 		JSON.parse(f.text);
 	} catch (e) {
 		bad.push(\`\${f.path}: ليس JSON صالحًا (\${e instanceof Error ? e.message.split("\\n")[0] : ""})\`);
@@ -9175,7 +9256,7 @@ function publishLists(d, head) {
 }
 var COMMANDS = {
 	start(d) {
-		const now = d.a.local === true ? void 0 : d.repo.newest(line(d)), files = now ? d.repo.files(now.sha) : d.repo.working(), m = memoryOf(files), agent = agentId(d, m), c = context(d, m, files, now?.sha), { project } = target(d, m), about = d.a._.slice(1).join(" ") || (one(d.a, "task") ? lookup(m, one(d.a, "task"), "task")?.title ?? "" : "") || "جلسة عمل";
+		const now = d.a.local === true ? void 0 : d.repo.newest(line(d)), files = now ? d.repo.files(now.sha) : d.repo.working(), m = memoryOf(files), agent = surely(d, m, agentId(d, m)), c = context(d, m, files, now?.sha), { project } = target(d, m), about = d.a._.slice(1).join(" ") || (one(d.a, "task") ? lookup(m, one(d.a, "task"), "task")?.title ?? "" : "") || "جلسة عمل";
 		const slug = \`\${agent.replace(/^agent-/, "")}-\${d.moment.slice(11, 16).replace(":", "")}-\${Math.random().toString(36).slice(2, 5)}\`, made = draft(m, "session", {
 			title: about.slice(0, 90),
 			agent,
@@ -9197,6 +9278,7 @@ var COMMANDS = {
 			agent
 		}));
 		d.repo.config("memory.agent", agent);
+		if (twinsOf$1(m, agent).length > 1) d.repo.config("memory.account", agent);
 		d.repo.config("memory.session", made.id);
 		const wait = waitingHandoffs(m, agent).filter((h) => !project || h.project === project.id), next = queue(m, d.moment, agent, project?.id).slice(0, 8);
 		d.out(c.text);
@@ -9209,6 +9291,11 @@ var COMMANDS = {
 		const asks = openQuestions(m, project?.id);
 		if (asks.length) d.out(\`\\nأسئلة تنتظر جوابه، \${asks.length}. ما يخص مهمتك منها فاسأله عنه في المحادثة، سؤالًا واحدًا في المرة:\\n\${asks.slice(0, 3).map(asking).join("\\n")}\\nإذا أجاب: \${TOOL} answer <السؤال> "كلامه كما قاله"\`);
 		d.out(\`\\nفي النهاية: \${TOOL} end --did "..." --left "..." --next "..."\`);
+		return 0;
+	},
+	work(d) {
+		if (!one(d.a, "code")) throw new Refused("أين كود المشروع؟ --code <مجلد المستودع>");
+		d.out(counted(d));
 		return 0;
 	},
 	end(d) {
@@ -9243,6 +9330,7 @@ var COMMANDS = {
 				agent
 			};
 		});
+		if (one(d.a, "code")) d.out(counted(d));
 		if (d.repo.config("memory.session") === id) d.repo.config("memory.session", "");
 		d.out(\`أُغلقت الجلسة \${id}\\n\${saved}\`);
 		if (left.length === 0 && still.length) d.out(\`\\nبقي مما قاله \${still.length} لم يُنفّذ بعد:\\n\${still.slice(0, 5).map((q) => \`- \${q.title}  \${q.id}\`).join("\\n")}\\nنفّذت شيئًا منها؟ \${TOOL} done <المعرّف> --result "..."\`);
