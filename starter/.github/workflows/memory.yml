@@ -1,0 +1,48 @@
+# يفحص الذاكرة بعد كل تعديل، ويكتب فهارسها على الفرع index. لا يغيّر شيئًا في الملفات نفسها.
+name: فحص الذاكرة
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# تعديلات متتابعة تُفحص معًا مرة واحدة
+concurrency:
+  group: memory-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: سلامة البيانات والروابط
+        id: check
+        continue-on-error: true
+        run: node system/tools/memory.mjs check
+      - name: صلاحيات الوكلاء في طلب الدمج
+        id: guard
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: node system/tools/memory.mjs guard --base "${{ github.event.pull_request.base.sha }}" --head HEAD
+      # يفحص كل تعديل منذ آخر فهرس، ثم يكتب الفهارس الجديدة. الأداة تفعل الشيء نفسه في نهاية كل جلسة، فلا يتوقف شيء على هذا الملف.
+      - name: الصلاحيات والفهارس
+        id: lists
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node system/tools/memory.mjs index
+      - name: النتيجة
+        if: steps.check.outcome == 'failure' || steps.guard.outcome == 'failure' || steps.lists.outcome == 'failure'
+        run: |
+          echo "في الفحص ما يحتاج نظرًا. افتح الخطوات السابقة."
+          exit 1

@@ -1,0 +1,345 @@
+/* Long reading: the words of a file, a note, a change. */
+.prose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+/* what is written in Latin letters and is longer than a name begins at the left */
+.prose [dir="ltr"],
+.source {
+  text-align: left;
+}
+.grid td {
+  text-align: start;
+}
+.prose h2 {
+  font-size: 27px;
+  font-weight: 300;
+  margin-top: 34px;
+}
+.prose h3 {
+  font-size: 21px;
+  margin-top: 20px;
+}
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 10px;
+}
+.prose > :first-child {
+  margin-top: 0;
+}
+.prose ul {
+  padding-inline-start: 22px;
+  list-style: disc;
+}
+.prose ol {
+  padding-inline-start: 28px;
+  list-style: decimal;
+}
+.prose li {
+  padding-inline-start: 4px;
+}
+.prose li + li {
+  margin-top: 10px;
+}
+.prose li::marker {
+  color: var(--quiet);
+}
+.prose li > ul,
+.prose li > ol {
+  margin-top: 10px;
+}
+.prose .task {
+  list-style: none;
+  position: relative;
+}
+.prose .task > svg {
+  position: absolute;
+  inset-inline-start: -25px;
+  top: 7px;
+  color: var(--soft);
+}
+.prose .done {
+  color: var(--soft);
+}
+.prose em {
+  font-style: normal;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-underline-offset: 6px;
+}
+.prose hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  margin: 14px 0;
+}
+.prose code {
+  font: 400 0.86em/1.6 var(--code);
+  color: var(--soft);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.prose pre {
+  padding: 18px 22px;
+  background: var(--lift);
+  overflow-x: auto;
+  font-size: 16px;
+}
+.prose pre code {
+  white-space: pre;
+  direction: inherit;
+}
+.prose blockquote {
+  display: grid;
+  gap: 10px;
+  margin-top: 0;
+}
+.prose img {
+  display: block;
+  height: auto;
+  margin-block: 8px;
+}
+/* a code such as Q-007 */
+.live {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--hair-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color var(--quick);
+}
+.live:hover {
+  text-decoration-color: currentColor;
+}
+.lost {
+  text-decoration: underline dotted var(--hair-2);
+  text-underline-offset: 6px;
+}
+/* the line that was asked for */
+.prose .target {
+  background: rgba(166, 140, 255, 0.17);
+  box-shadow: 0 0 0 10px rgba(166, 140, 255, 0.17);
+}
+.stick {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 6px;
+  color: var(--found);
+  vertical-align: -7px;
+}
+.lostpic {
+  color: var(--soft);
+  font-size: 16px;
+}
+.picghost {
+  height: 240px;
+}
+/* a table takes the room it needs beside the column, and scrolls when that is not enough */
+.grid {
+  width: max-content;
+  min-width: 100%;
+  max-width: min(1080px, calc(100vw - 2 * var(--edge)));
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+/* a table with many columns reaches over the scene */
+@media (min-width: 1000px) {
+  .grid.wide {
+    background: linear-gradient(to left, var(--ground) 82%, rgba(5, 3, 11, 0));
+  }
+}
+.grid table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 16.5px;
+  line-height: 1.8;
+}
+.grid th {
+  text-align: start;
+  font-weight: 400;
+  font-size: 16px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.grid th,
+.grid td {
+  padding: 13px 0 13px 32px;
+  vertical-align: top;
+  max-width: 420px;
+}
+.grid[dir="ltr"] th,
+.grid[dir="ltr"] td {
+  padding: 13px 32px 13px 0;
+}
+.grid tr {
+  border-top: 1px solid var(--hair);
+}
+.grid thead tr {
+  border: 0;
+}
+.grid tr.target td {
+  background: rgba(166, 140, 255, 0.17);
+}
+.grid[dir="rtl"] td[dir="ltr"] {
+  text-align: end;
+}
+@media (max-width: 700px) {
+  .grid {
+    width: 100%;
+    max-width: 100%;
+  }
+  /* a row of a wide table reads like a small card, each value under its name */
+  .grid.wide,
+  .grid.wide table,
+  .grid.wide tbody,
+  .grid.wide tr,
+  .grid.wide td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+  }
+  .grid.wide thead {
+    display: none;
+  }
+  .grid.wide tbody tr {
+    padding: 14px 0;
+  }
+  .grid.wide td,
+  .grid.wide[dir="ltr"] td {
+    padding: 5px 0;
+    text-align: start;
+  }
+  .grid.wide td:empty {
+    display: none;
+  }
+  .grid.wide td::before {
+    content: attr(data-head);
+    display: block;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--quiet);
+  }
+  .grid.wide[dir="rtl"] td::before {
+    direction: rtl;
+    text-align: right;
+  }
+  .grid:not(.wide) th,
+  .grid:not(.wide) td {
+    padding-inline-end: 18px;
+  }
+}
+.source {
+  font: 400 15px/1.8 var(--code);
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--soft);
+}
+.source span {
+  display: block;
+}
+.source .target {
+  background: rgba(166, 140, 255, 0.2);
+  color: var(--ink);
+}
+.fullpic {
+  display: block;
+  max-width: 100%;
+  background: repeating-conic-gradient(#15121f 0 25%, #0e0b17 0 50%) 0 0 / 18px 18px;
+}
+
+/* what a change did */
+.fchange + .fchange {
+  border-top: 1px solid var(--hair);
+}
+.fchange summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 60px;
+  padding: 13px 0;
+  list-style: none;
+}
+.fchange summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 700px) {
+  .fchange summary {
+    flex-wrap: wrap;
+    gap: 2px 24px;
+  }
+  .fchange .row-value {
+    max-width: 100%;
+  }
+}
+.fchange .act {
+  margin: 14px 0 30px;
+}
+.diff {
+  display: grid;
+  gap: 6px;
+  font-size: 17px;
+  line-height: 1.85;
+}
+.diff p {
+  padding: 4px 16px;
+  border-inline-start: 2px solid transparent;
+  color: var(--quiet);
+  white-space: pre-wrap;
+}
+.diff .head {
+  font-weight: 600;
+}
+.diff .item {
+  padding-inline-start: 34px;
+  position: relative;
+}
+.diff .item::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 19px;
+  top: 19px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.diff.code {
+  gap: 0;
+  font: 400 14.5px/1.8 var(--code);
+  overflow-x: auto;
+}
+.diff.code p {
+  padding-block: 1px;
+}
+.diff .in {
+  border-color: #9be3bd;
+  color: var(--ink);
+}
+.diff .out {
+  border-color: var(--bad);
+  color: var(--soft);
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 163, 163, 0.5);
+}
+.diff .in b {
+  font-weight: inherit;
+  background: rgba(155, 227, 189, 0.2);
+}
+.diff .out b {
+  font-weight: inherit;
+  background: rgba(255, 163, 163, 0.18);
+}
+.diff .gap {
+  height: 1px;
+  margin: 10px 0;
+  background: var(--hair);
+}

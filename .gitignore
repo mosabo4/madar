@@ -1,0 +1,7 @@
+node_modules
+dist
+solo
+.DS_Store
+*.log
+test-results
+.vite

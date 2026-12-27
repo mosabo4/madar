@@ -1,0 +1,381 @@
+/* What a central memory adds to the pages: records with their fields, forms, colours, months. The parts themselves are those of page.css. */
+
+/* many names: smaller, so that they still are one look */
+.names.many .name {
+  font-size: clamp(25px, min(2.7vw, calc(58vh / var(--n))), 40px);
+  font-weight: 300;
+  line-height: 1.5;
+}
+.names.many small {
+  font-size: 16px;
+}
+.home .foot .word {
+  margin-inline-end: 28px;
+}
+.front .facts {
+  max-width: 620px;
+  margin-top: 30px;
+}
+.word.hot {
+  color: var(--hot);
+  text-decoration-color: rgba(255, 154, 110, 0.45);
+}
+
+/* the fields of a record: a quiet name, and what stands there */
+.facts {
+  display: grid;
+  gap: 14px;
+  margin-top: 44px;
+}
+.facts > div {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 0 26px;
+  align-items: baseline;
+}
+.facts dt {
+  color: var(--quiet);
+  font-size: 16px;
+}
+.facts dd {
+  line-height: 1.8;
+}
+.facts dd ul {
+  display: grid;
+  gap: 6px;
+}
+.facts s {
+  color: var(--quiet);
+}
+.facts.first {
+  margin-top: 40px;
+}
+.facts + .facts {
+  margin-top: 14px;
+}
+.facts + p,
+.facts + ul:not(.rows),
+.facts + ol {
+  margin-top: 34px;
+}
+.facts dt.ltr {
+  font: 400 15px/1.8 var(--code);
+  text-align: right;
+}
+.values {
+  gap: 8px;
+}
+/* two versions of the same words, beside one another */
+.both {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 34px;
+}
+.both > div {
+  display: block;
+}
+.both dt.whole {
+  grid-column: 1 / -1;
+  color: var(--soft);
+}
+.both dd {
+  max-height: 16em;
+  overflow: auto;
+  white-space: pre-line;
+}
+
+/* the words of a record */
+.rec .col > .prose,
+.ask .col > .prose {
+  margin-top: 26px;
+}
+.screen .col > .facts + .prose {
+  margin-top: 40px;
+}
+.rec .col > .prose + .say,
+.rec .col > .act + .prose {
+  margin-top: 30px;
+}
+.rec .pic + .pic {
+  margin-top: 26px;
+}
+.rec h1 {
+  font-size: clamp(27px, 2.7vw, 40px);
+  font-weight: 300;
+  line-height: 1.6;
+}
+.rec > .col > .act {
+  margin-top: 40px;
+}
+.where-is {
+  margin-top: 10px;
+}
+.tail,
+.screen > .col > .act.tail {
+  margin-top: 64px;
+}
+.tail .word {
+  color: var(--soft);
+}
+.rest {
+  margin-top: 14px;
+}
+.rest > .facts {
+  margin-top: 30px;
+}
+.rest > .act {
+  margin-top: 36px;
+}
+.rest .act .ltr {
+  font: 400 15px/1.8 var(--code);
+}
+.fold {
+  margin-top: 34px;
+}
+.fold .word {
+  color: var(--soft);
+}
+
+/* who said it, and in which words */
+.from {
+  display: grid;
+  gap: 24px;
+}
+.from blockquote {
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--hair-2);
+  font-size: 19px;
+  font-weight: 300;
+  line-height: 1.85;
+}
+.from p {
+  color: var(--quiet);
+  font-size: 16px;
+}
+.from blockquote + p {
+  margin-top: 6px;
+}
+
+/* colours: a few beside a name, or each with its number */
+.chips {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+}
+.chips i {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  border: 1px solid var(--hair);
+}
+.row > .chips {
+  align-self: center;
+}
+.thumb {
+  flex: none;
+  align-self: center;
+  width: 96px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.row > .thumb + *,
+.row-value + .thumb {
+  margin-inline-start: 0;
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 24px 18px;
+}
+.palette button {
+  display: grid;
+  width: 100%;
+  font-size: 15.5px;
+  line-height: 1.6;
+}
+.palette i {
+  height: 66px;
+  margin-bottom: 9px;
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+  transition: border-color var(--quick);
+}
+.palette button:hover i {
+  border-color: var(--ink);
+}
+.palette .ltr {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+/* forms */
+.fields .foot,
+.screen .fields .foot {
+  margin-top: 8px;
+  font-size: 16px;
+}
+.fields .err {
+  margin-top: 8px;
+}
+.fields .tall,
+.fields textarea.tall {
+  min-height: 5.6em;
+}
+.fields .part {
+  display: grid;
+  gap: 22px;
+  margin-top: 16px;
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--hair-2);
+}
+.fields .part + .part {
+  margin-top: 26px;
+}
+.fields legend + .foot {
+  margin-top: 2px;
+}
+.recpick ul {
+  display: grid;
+}
+.recpick .hits {
+  margin-top: 8px;
+}
+.recpick .hits button {
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 0;
+  font-size: 18px;
+  line-height: 1.6;
+}
+.recpick .hits small {
+  color: var(--quiet);
+  font-size: 16px;
+}
+.recpick li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.rating {
+  align-items: center;
+}
+.rating button {
+  justify-content: center;
+  min-width: 34px;
+  font-size: 24px;
+}
+.reply .rating {
+  margin: 0 0 18px;
+}
+/* two short fields beside each other, or one under the other where a date does not fit twice */
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 34px;
+}
+input[type="date"].field {
+  color-scheme: dark;
+  text-align: right;
+}
+
+/* designs that were liked or not, when no picture shows them */
+.tile.bare {
+  padding-top: 4px;
+  border-top: 1px solid var(--hair-2);
+}
+
+/* how much there was at the end of every month */
+.bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 18px;
+  font-size: 16px;
+  color: var(--soft);
+}
+.bars i {
+  height: 10px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: #8f7ff0;
+}
+.bars b {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+@media (max-width: 999px) {
+  .names.many .name {
+    font-size: clamp(24px, 6.4vw, 30px);
+  }
+  .facts > div {
+    grid-template-columns: 1fr;
+  }
+  .facts {
+    gap: 18px;
+  }
+  .facts dt.ltr {
+    text-align: right;
+  }
+  .both {
+    grid-template-columns: 1fr;
+  }
+  .two {
+    gap: 22px;
+  }
+  .thumb {
+    width: 84px;
+    height: 58px;
+  }
+  .bars li {
+    grid-template-columns: 104px minmax(0, 1fr) 44px;
+    gap: 12px;
+  }
+  .tail,
+  .screen > .col > .act.tail {
+    margin-top: 48px;
+  }
+}
+
+/* narrowing a search, and starting a memory */
+.filters {
+  gap: 34px;
+}
+.filters + .act {
+  margin-top: 44px;
+}
+.filters .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.group .act + .foot {
+  margin-top: 26px;
+}
+@media (max-width: 560px) {
+  /* a line with a word and a picture: the word goes under the name, so the name keeps its room */
+  .row.sided {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 20px;
+  }
+  .row.sided > .row-value {
+    grid-area: 2 / 1;
+    max-width: none;
+  }
+  .row.sided > :last-child {
+    grid-area: 1 / 2 / span 2;
+  }
+  .filters .pair {
+    grid-template-columns: 1fr;
+  }
+}

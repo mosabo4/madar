@@ -1,0 +1,37 @@
+{
+  "name": "madar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "مدار: موقع تدير منه ذاكرة مشتركة بينك وبين مساعديك، محفوظة في مستودع GitHub خاص بك",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run types && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "types": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "solo": "vite build --mode solo",
+    "tool": "vite build --mode tool",
+    "walk": "npm run build && node tests/browser.mjs && node tests/central.mjs",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@fontsource-variable/cascadia-mono": "^6.0.0",
+    "@fontsource-variable/vazirmatn": "^6.0.0",
+    "@preact/signals": "^2.12.0",
+    "lucide-preact": "^1.96.0",
+    "marked": "^18.4.4",
+    "preact": "^11.3.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "axe-core": "^4.14.1",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

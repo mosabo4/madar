@@ -1,0 +1,1007 @@
+/* Every page is one column of words at the reader's side of the window. */
+main {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  pointer-events: none;
+}
+main > .col {
+  position: relative;
+  max-width: var(--col);
+  pointer-events: auto;
+  animation: arrive 480ms ease-out both;
+}
+.say {
+  font-size: clamp(19px, 1.65vw, 23px);
+  line-height: 1.8;
+  font-weight: 300;
+  color: var(--soft);
+}
+/* the one thing to do, and the words beside it */
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 34px;
+}
+/* a place that waits for its buttons and is as high as they are */
+.act.keep {
+  min-height: 58px;
+}
+.foot {
+  color: var(--quiet);
+  font-size: 16px;
+}
+.foot .word {
+  font-size: 16px;
+  color: var(--soft);
+}
+
+/* the two first steps: all projects, one project */
+.front {
+  display: grid;
+  align-content: center;
+  padding: calc(var(--bar) + var(--top) + 24px) var(--edge) calc(56px + var(--safe));
+}
+.home .col {
+  max-width: 54vw;
+}
+.home h1 {
+  font-size: 19px;
+  font-weight: 300;
+  color: var(--soft);
+}
+.names {
+  margin-block: 22px 0;
+}
+.names a {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  width: fit-content;
+  max-width: min(100%, 47vw);
+}
+.names .name,
+.names small {
+  transition: opacity var(--calm);
+}
+/* one name is looked at: the others step back, and are still read without effort. What stands beside them goes with them. */
+.names.one li:not(.on) .name {
+  opacity: 0.42;
+}
+.names.one li:not(.on) small {
+  opacity: 0;
+}
+/* as large as the window, the number of names and the longest of them allow */
+.name {
+  font-size: clamp(32px, min(4.5vw, calc(56vh / var(--n)), calc(40vw / (var(--long) * 0.47))), 68px);
+  font-weight: 200;
+  line-height: 1.55;
+  min-width: 0;
+}
+.names small {
+  font-size: 17px;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.names small.hot {
+  color: var(--hot);
+}
+.home .act {
+  margin-top: 26px;
+}
+.home .foot {
+  margin-top: 44px;
+}
+.first .names li {
+  animation: rise 900ms cubic-bezier(0.16, 0.8, 0.2, 1) both;
+  animation-delay: calc(120ms + var(--i) * 70ms);
+}
+
+/* the scene keeps to what the words leave free */
+.cover .free {
+  width: calc(100vw - var(--edge) - 560px - 3vw);
+}
+.screen .free {
+  width: calc(100vw - var(--edge) - var(--col) - 2vw);
+}
+.cover h1 {
+  font-size: clamp(44px, 6.4vw, 96px);
+  font-weight: 200;
+  line-height: 1.3;
+  margin-inline-start: -0.04em;
+}
+/* a long name stays on one line beside the scene */
+.cover h1.long {
+  font-size: clamp(38px, min(4.8vw, calc(560px / (var(--long) * 0.48))), 72px);
+}
+.cover .say {
+  margin-top: 14px;
+  max-width: 560px;
+}
+.cover .act {
+  margin-top: 34px;
+}
+.cover .rows {
+  margin-top: 44px;
+  max-width: 560px;
+}
+
+.rows {
+  display: grid;
+}
+.rows > li + li {
+  border-top: 1px solid var(--hair);
+}
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  min-height: 64px;
+  padding: 15px 0;
+}
+.row-in {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.row-name {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.55;
+  transition: color var(--quick);
+}
+/* a list is for finding: two lines tell what it is, the rest is on its own page */
+.row-name,
+.row-say {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.row-say {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--quiet);
+}
+.row-value {
+  flex: none;
+  max-width: 48%;
+  font-size: 16px;
+  color: var(--quiet);
+  transition: color var(--quick);
+}
+.row-value.hot {
+  color: var(--hot);
+}
+.row:hover .row-value:not(.hot) {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .rows:hover .row:not(:hover) .row-name {
+    color: var(--soft);
+  }
+}
+
+.reading {
+  margin-top: 26px;
+  max-width: 420px;
+}
+.thread {
+  display: block;
+  margin-top: 14px;
+  height: 1px;
+  background: var(--hair);
+}
+.thread i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: right;
+  transition: transform var(--calm);
+}
+.empty {
+  display: grid;
+  gap: 10px;
+}
+.empty .act {
+  margin-top: 14px;
+}
+
+/* every deeper page */
+.screen {
+  padding: calc(var(--bar) + var(--top) + clamp(36px, 9vh, 96px)) var(--edge) calc(110px + var(--safe));
+}
+.screen h1 {
+  font-size: clamp(32px, 3.5vw, 52px);
+  font-weight: 200;
+  line-height: 1.45;
+}
+.screen .say {
+  margin-top: 12px;
+}
+
+/* one question */
+.ask h1 {
+  font-size: clamp(25px, 2.5vw, 36px);
+  font-weight: 300;
+  line-height: 1.65;
+}
+.ask .col {
+  display: grid;
+}
+/* where the reader is in the row stands above the question, and comes after it for whoever listens */
+.count {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 6px 28px;
+  margin-bottom: 18px;
+  color: var(--soft);
+  font-size: 17px;
+}
+.count .word {
+  font-size: 17px;
+  color: var(--soft);
+}
+.count .word:last-child {
+  margin-inline-start: auto;
+}
+.ask .say {
+  margin-top: 22px;
+}
+.ask .act,
+.end .act {
+  margin-top: 40px;
+}
+.reply {
+  margin-top: 26px;
+}
+.reply .act {
+  margin-top: 30px;
+}
+.yours {
+  margin-top: 26px;
+  font-size: clamp(19px, 1.65vw, 23px);
+  font-weight: 300;
+  line-height: 1.8;
+}
+.yours span:first-child {
+  color: var(--soft);
+}
+.more {
+  margin-top: 56px;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.more .word {
+  color: var(--soft);
+}
+.more dt {
+  color: var(--quiet);
+  font-size: 16px;
+}
+.more dd {
+  margin-bottom: 16px;
+  color: var(--soft);
+}
+.join {
+  margin-top: 44px;
+  color: var(--soft);
+}
+.group {
+  margin-top: 56px;
+}
+/* the name of a part stands out from what it holds */
+.group h2 {
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hair-2);
+}
+.head-n {
+  font-size: 17px;
+  color: var(--quiet);
+}
+.head p {
+  flex-basis: 100%;
+  font-size: 16px;
+  color: var(--soft);
+}
+.screen .row-name {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.screen .row-say {
+  color: var(--soft);
+}
+/* what is asked of the reader is the only thing on a page that has a ground of its own */
+.decide {
+  margin-top: 30px;
+  padding: 24px clamp(20px, 5vw, 30px) 28px;
+  border-radius: 18px;
+  background: #171225;
+}
+.decide h2 {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--hot);
+}
+.decide h3 {
+  margin-top: 8px;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.decide .act {
+  margin-top: 22px;
+}
+.screen .find {
+  margin-top: 26px;
+}
+
+/* writing */
+.write form {
+  margin-top: 26px;
+  display: grid;
+  gap: 30px;
+}
+.field.paper {
+  font-size: clamp(20px, 1.8vw, 25px);
+  font-weight: 300;
+  line-height: 1.8;
+  min-height: 7.4em;
+}
+.about {
+  color: var(--soft);
+}
+.about p {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.about blockquote,
+.prose blockquote {
+  margin-top: 8px;
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--hair-2);
+  color: var(--soft);
+}
+.about blockquote {
+  max-height: 9em;
+  overflow: auto;
+}
+.ask .about {
+  margin-top: 26px;
+}
+.pics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.pics li {
+  position: relative;
+}
+.pics img {
+  display: block;
+  height: 120px;
+  border-radius: 3px;
+}
+.pics .sign {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  width: 36px;
+  height: 36px;
+  background: rgba(5, 3, 11, 0.8);
+  color: var(--ink);
+}
+.raw {
+  margin-top: 32px;
+  padding-inline-start: 20px;
+  border-inline-start: 1px solid var(--hair-2);
+  color: var(--soft);
+  font: 400 17px/1.9 var(--text);
+  white-space: pre-wrap;
+}
+.raw p:not(:only-child):first-child {
+  color: var(--ink);
+}
+.first {
+  margin-top: 30px;
+}
+.screen .rows + .act {
+  margin-top: 40px;
+}
+.answer {
+  margin-top: 52px;
+}
+.answer h2 {
+  font-size: 17px;
+  color: var(--soft);
+  margin-bottom: 8px;
+}
+
+/* a list right under a heading or a field */
+.plain {
+  margin-top: 26px;
+}
+.plain .row-name {
+  font-size: 20px;
+}
+.screen > .col > .act {
+  margin-top: 48px;
+}
+.screen > .col > .empty {
+  margin-top: 40px;
+}
+
+/* what is new */
+.last {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  margin-top: 48px;
+}
+.last h2 {
+  font-size: 24px;
+  font-weight: 300;
+}
+.last > .quiet {
+  margin-top: -14px;
+  font-size: 16px;
+}
+.last ul {
+  display: grid;
+  gap: 12px;
+}
+.last b {
+  font-weight: 500;
+}
+.last li {
+  color: var(--soft);
+}
+.last li b {
+  color: var(--ink);
+}
+.rows > .seen {
+  padding: 26px 0 8px;
+  color: var(--quiet);
+  font-size: 15.5px;
+}
+.rows > .seen + li {
+  border-top: 0;
+}
+
+/* one file, one change */
+.read .foot {
+  margin-top: 8px;
+}
+.contents {
+  margin-top: 22px;
+}
+.contents ul {
+  display: grid;
+  margin-top: 8px;
+}
+.contents li button {
+  padding: 7px 0;
+  color: var(--soft);
+  line-height: 1.6;
+}
+.contents li button:hover {
+  color: var(--ink);
+}
+.contents .in {
+  padding-inline-start: 24px;
+  font-size: 17px;
+}
+.page {
+  margin-top: 40px;
+}
+.figure {
+  margin-bottom: 30px;
+}
+.quote-it {
+  position: fixed;
+  z-index: 24;
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 6px 24px;
+  font-size: 16.5px;
+  animation: arrive 160ms ease-out;
+}
+.body {
+  margin-top: 28px;
+  white-space: pre-line;
+}
+.check h2 {
+  font-size: 23px;
+  font-weight: 300;
+}
+.check .rows {
+  margin-top: 6px;
+}
+
+/* looking for something */
+.screen.search {
+  padding-top: calc(var(--bar) + var(--top) + clamp(10px, 5vh, 60px));
+}
+.search .find {
+  margin-top: 0;
+}
+.where {
+  min-height: 34px;
+  margin-top: 18px;
+  color: var(--quiet);
+  font-size: 17px;
+}
+.where .word {
+  min-height: 34px;
+  font-size: 17px;
+  color: var(--soft);
+}
+.search .plain {
+  margin-top: 6px;
+}
+.search .empty {
+  margin-top: 18px;
+}
+.search .rows + .act {
+  margin-top: 40px;
+}
+
+/* a few fields under one another */
+.fields {
+  display: grid;
+  gap: 40px;
+  margin-top: 40px;
+}
+.fields .act,
+.screen .fields .act {
+  margin-top: 0;
+}
+.fields textarea.field {
+  min-height: 0;
+}
+.fields .label .foot {
+  margin-top: 8px;
+}
+.screen > .col > .foot {
+  margin-top: 40px;
+}
+.swatches {
+  display: flex;
+  margin: 8px -7px 0;
+}
+.swatches button {
+  flex: 0 1 50px;
+  display: grid;
+  place-items: center;
+  height: 46px;
+}
+.swatches i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: #0a0714;
+  transition: transform var(--quick);
+}
+.swatches button:hover i {
+  transform: scale(1.12);
+}
+.swatches button:focus-visible {
+  outline-offset: -2px;
+  border-radius: 50%;
+}
+
+/* what another app sent */
+.arrived {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 26px;
+  color: var(--soft);
+}
+.arrived img {
+  flex: none;
+  max-width: 40%;
+  max-height: 150px;
+  border-radius: 3px;
+}
+
+/* the door */
+.door h1 {
+  font-size: clamp(32px, 3.5vw, 52px);
+  font-weight: 200;
+  line-height: 1.45;
+}
+.door.hello h1 {
+  font-size: clamp(64px, 9vw, 136px);
+  line-height: 1.25;
+}
+.door .col {
+  max-width: 560px;
+}
+.door .say {
+  margin-top: 12px;
+}
+.door .act {
+  margin-top: 40px;
+}
+.door .foot {
+  margin-top: 40px;
+}
+.door form {
+  margin-top: 30px;
+}
+.door .err {
+  margin-top: 16px;
+}
+.door .soft {
+  margin-top: 30px;
+}
+.door .find {
+  margin-top: 26px;
+}
+.steps {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  padding-inline-start: 38px;
+  counter-increment: step;
+  font-size: 19px;
+  line-height: 1.8;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--quiet);
+}
+.steps b {
+  font-weight: 500;
+}
+/* lines to tick */
+.choose {
+  align-content: start;
+  padding-top: calc(var(--bar) + var(--top) + clamp(36px, 9vh, 96px));
+}
+.picks {
+  margin-top: 26px;
+}
+.picks .row {
+  align-items: center;
+  gap: 18px;
+  cursor: pointer;
+}
+.picks .row-in {
+  flex: 1;
+}
+.picks .row-name {
+  font-size: 20px;
+  text-align: right;
+}
+.picks input {
+  position: absolute;
+  opacity: 0;
+}
+.box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--quiet);
+  transition: border-color var(--quick);
+}
+.picks .row:hover .box {
+  border-color: var(--ink);
+}
+.picks :checked + .box {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #0a0714;
+}
+.picks :focus-visible + .box {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.stay {
+  position: sticky;
+  bottom: 0;
+  padding: 26px 0 calc(22px + var(--safe));
+  margin-bottom: calc(-22px - var(--safe));
+  background: linear-gradient(to top, var(--ground) 72%, rgba(5, 3, 11, 0));
+}
+
+/* pictures: the wall, and one of them */
+.screen.wide > .col {
+  max-width: 1320px;
+}
+.wide .say {
+  max-width: 32em;
+}
+.wide > .col > .act {
+  margin-top: 34px;
+}
+.wide .find {
+  max-width: 560px;
+}
+.wall {
+  display: flex;
+  gap: clamp(16px, 2.6vw, 40px);
+  margin-top: 56px;
+}
+.wall > div {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: clamp(30px, 4vw, 60px);
+}
+.pic {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* its own shape once it is here, and room for it until then */
+  aspect-ratio: auto 4 / 3;
+  border-radius: 3px;
+}
+.ghost.pic {
+  aspect-ratio: 4 / 3;
+}
+.plate {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 3px;
+}
+.plate svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* where its picture is, since it cannot be shown here */
+.plate-from {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 26px 14px 9px;
+  background: linear-gradient(transparent, var(--tone) 60%);
+  overflow: hidden;
+  font-size: 15px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile {
+  position: relative;
+}
+a.tile,
+.tile > a {
+  display: grid;
+}
+.tile .pic,
+.tile .plate {
+  transition: opacity var(--calm);
+}
+.tile-name {
+  margin-top: 14px;
+  font-size: 18px;
+  line-height: 1.65;
+  color: var(--soft);
+  transition: color var(--quick);
+}
+.tile-say {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--quiet);
+}
+.tile:hover .tile-name,
+.tile.on .tile-name {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .wall:hover .tile:not(:hover) :is(.pic, .plate) {
+    opacity: 0.6;
+  }
+}
+/* chosen or not, on the picture itself */
+.tick {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+}
+.tick i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid #fff;
+  background: rgba(5, 3, 11, 0.5);
+  transition: background var(--quick);
+}
+.tick:hover i {
+  background: rgba(5, 3, 11, 0.85);
+}
+.tick[aria-pressed="true"] i {
+  background: #fff;
+  color: #0a0714;
+}
+.tick:focus-visible {
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+
+.screen.ref > .col {
+  max-width: 420px;
+}
+.ref h1 {
+  font-size: clamp(27px, 2.6vw, 38px);
+  font-weight: 300;
+}
+.beside {
+  position: fixed;
+  inset: calc(var(--bar) + var(--top) + 26px) calc(var(--edge) + 420px + 6vw) 56px var(--edge);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  animation: arrive 480ms ease-out both;
+}
+.beside .pic {
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100vh - var(--bar) - var(--top) - 82px);
+}
+.beside .plate,
+.beside .ghost {
+  width: 100%;
+}
+.take {
+  display: grid;
+  gap: 34px;
+  margin-top: 40px;
+}
+legend {
+  padding: 0;
+  color: var(--soft);
+  font-size: 17px;
+}
+/* words to choose among: the chosen ones are lit and carry a check */
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+  margin-top: 6px;
+}
+.words button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  color: var(--quiet);
+  font-size: 20px;
+  font-weight: 300;
+  transition: color var(--quick);
+}
+.words button:hover {
+  color: var(--soft);
+}
+.words button:is([aria-pressed="true"], [aria-checked="true"]) {
+  color: var(--ink);
+}
+.take textarea.field,
+.add textarea.field {
+  min-height: 0;
+}
+.more > dl {
+  display: grid;
+}
+.more .pre {
+  white-space: pre-line;
+}
+.add form {
+  display: grid;
+  justify-items: start;
+  gap: 30px;
+  margin-top: 34px;
+}
+.add form > .label {
+  width: 100%;
+  margin-top: 6px;
+}
+.add .count {
+  margin: 14px 0 0;
+}
+.catch {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 3, 11, 0.9);
+  font-size: clamp(28px, 4vw, 52px);
+  font-weight: 200;
+  pointer-events: none;
+}
+
+@media (max-width: 999px) {
+  .front {
+    align-content: start;
+    padding-top: calc(var(--bar) + var(--top));
+  }
+  .front .free {
+    height: 42svh;
+    min-height: 250px;
+    margin-inline: calc(-1 * var(--edge));
+    width: auto;
+  }
+  .front .col {
+    max-width: none;
+    padding-top: 14px;
+  }
+  .names a {
+    max-width: 100%;
+  }
+  .name {
+    font-size: clamp(24px, calc((100vw - 2 * var(--edge)) / (var(--long) * 0.48)), max(34px, 5.4vw));
+  }
+  .screen .free {
+    display: none;
+  }
+  .screen.ref > .col {
+    max-width: none;
+  }
+  .beside {
+    position: static;
+    margin-bottom: 24px;
+  }
+  .beside .pic {
+    max-height: 60svh;
+  }
+  .wall {
+    margin-top: 40px;
+  }
+  .screen {
+    padding-top: calc(var(--bar) + var(--top) + 28px);
+  }
+  .cover .rows {
+    max-width: none;
+  }
+  .door .col {
+    max-width: none;
+  }
+  .choose .free {
+    display: none;
+  }
+  .choose {
+    padding-top: calc(var(--bar) + var(--top) + 28px);
+  }
+}

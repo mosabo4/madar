@@ -1,0 +1,271 @@
+/* The sky behind the page, the line above it, and the small things that float over both. */
+.space {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+.space[inert] {
+  visibility: hidden;
+  transition: visibility 0s 240ms;
+}
+.space canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  outline-offset: -4px;
+}
+.free {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 62vw;
+  pointer-events: none;
+}
+.star-at {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.star-tags span {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 11;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 16px;
+  line-height: 28px;
+  color: var(--ink);
+  text-shadow:
+    0 0 3px var(--ground),
+    0 0 14px var(--ground);
+}
+.star-card {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 13px 18px 14px;
+  border-radius: 4px;
+  background: rgba(5, 3, 11, 0.88);
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--soft);
+  animation: arrive 180ms ease-out;
+}
+.star-name {
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.star-card.held {
+  pointer-events: auto;
+}
+
+.top {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: calc(var(--bar) + var(--top) + 26px);
+  padding: var(--top) var(--edge) 26px;
+  pointer-events: none;
+  font-size: 17px;
+  line-height: 1.5;
+}
+/* the words of the page go out under the line; beside them the sky stays whole, and before anything is scrolled all of it does */
+.top::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, var(--ground) 52%, rgba(5, 3, 11, 0));
+  opacity: 0;
+  transition: opacity var(--calm);
+}
+.top.past::before {
+  opacity: 1;
+}
+@media (min-width: 1000px) {
+  .top:not(:has(+ .wide))::before {
+    inset-inline-end: auto;
+    width: calc(var(--edge) + var(--col) + 80px);
+    mask-image: linear-gradient(to left, #000 80%, transparent);
+  }
+  .top:has(+ .front)::before {
+    content: none;
+  }
+}
+.top > *,
+.top a {
+  pointer-events: auto;
+}
+.brand {
+  font-size: 24px;
+  font-weight: 300;
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  margin-inline-start: -6px;
+  color: var(--soft);
+  transition: color var(--quick);
+}
+.back svg {
+  flex: none;
+}
+.top nav {
+  display: flex;
+  gap: 30px;
+  flex: none;
+  color: var(--soft);
+}
+.top nav a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  transition: color var(--quick);
+}
+.back:hover,
+.top nav a:hover {
+  color: var(--ink);
+}
+
+.peek {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--lift);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.75;
+  pointer-events: none;
+}
+.peek .quiet {
+  color: var(--soft);
+  font-size: 15px;
+}
+.peek [dir="ltr"] {
+  font: 400 14px/1.7 var(--code);
+}
+
+.toasts {
+  position: fixed;
+  inset: auto 0 calc(26px + var(--safe));
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  display: none;
+  gap: 10px;
+  justify-items: center;
+}
+.toasts:popover-open {
+  display: grid;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 8px 26px;
+  border-radius: 28px;
+  background: var(--ink);
+  color: #0a0714;
+  font-size: 17px;
+  line-height: 1.6;
+  animation: rise 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.toast svg {
+  flex: none;
+}
+.toast.bad {
+  background: #ffd9d6;
+}
+.toast button {
+  flex: none;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 1px;
+}
+/* why the page may be behind: one line at the foot, on every page */
+.behind {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 9;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  padding: 34px var(--edge) calc(14px + var(--safe));
+  background: linear-gradient(to top, var(--ground) 62%, rgba(5, 3, 11, 0));
+  color: var(--soft);
+  font-size: 16px;
+  pointer-events: none;
+}
+.behind > * {
+  pointer-events: auto;
+}
+.behind .word {
+  font-size: 16px;
+}
+html:has(.behind) main {
+  padding-bottom: 150px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@media (max-width: 999px) {
+  :root {
+    --bar: 60px;
+  }
+  .free {
+    position: relative;
+    inset: auto;
+    width: 100%;
+  }
+  .top {
+    font-size: 16.5px;
+  }
+  .top::before {
+    background: linear-gradient(to bottom, var(--ground) 40%, rgba(5, 3, 11, 0));
+  }
+  .top:has(+ .front)::before {
+    opacity: 1;
+  }
+  .top nav {
+    gap: 24px;
+  }
+  .toasts {
+    width: calc(100vw - 32px);
+  }
+}

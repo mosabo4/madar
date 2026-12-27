@@ -1,0 +1,6 @@
+dist
+solo
+node_modules
+package-lock.json
+*.md
+starter/system/tools
