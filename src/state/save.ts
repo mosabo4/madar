@@ -20,6 +20,7 @@ import { HOME } from "../memory/roles";
 import { isoDay } from "../words";
 import { toSettings } from "./route";
 import { moved } from "./central";
+import { VIA } from "./records";
 import { answers, files, openProject, outbox, picking, source } from "./store";
 import { say } from "./toast";
 
@@ -36,7 +37,7 @@ export const busy = signal<Record<string, boolean>>({});
 export const canWrite = (d?: Dossier) => !!d && (d.desk.away ? true : d.repo.canWrite);
 
 /** Saves must not start the builds and deploys that a push starts in some projects. */
-const message = (s: string) => `${s} [skip ci]`;
+const message = (s: string) => `${s} [skip ci]\n\n${VIA}\n`;
 /** The page that explains the folder to assistants comes with the first thing written there. */
 const guide = (now: Now, folder: string): Written[] => {
   const path = `${folder}/README.md`;

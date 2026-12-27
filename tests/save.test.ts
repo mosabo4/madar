@@ -81,6 +81,7 @@ describe("a note", () => {
     ).toMatchObject({ state: "saved", note: { id: "N-001" } });
     expect(gh.log(MEMO)).toHaveLength(2);
     expect(gh.log(MEMO)[0]).toBe("ملاحظة N-001: اجعل العناوين أقصر [skip ci]");
+    expect(gh.last(MEMO)).toMatch(/^Via: site$/m);
     expect(
       gh
         .paths(MEMO)

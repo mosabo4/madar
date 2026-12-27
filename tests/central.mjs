@@ -185,6 +185,38 @@ walk("قاعدة: تُكتب في مجالها، وتُعدَّل، وتوقَف
   await t.p.locator("#main .row").first().click();
   await t.says("لا تُستعمل أيقونة واحدة لمعنيين.");
 });
+walk("أرشفة ثم إرجاع: درس وقاعدة، ولا يُحذف شيء", async (open) => {
+  const g = await central(),
+    t = await open(g),
+    n = g.paths(MEMORY).length,
+    path = g.paths(MEMORY).find((p) => /\/lessons\/[^/]+\.md$/.test(p) && /^status: current$/m.test(read(g, p))),
+    was = read(g, path),
+    id = /^id: (.+)$/m.exec(was)[1],
+    rule = g.paths(MEMORY).find((p) => /\/rules\/[^/]+\.md$/.test(p) && /^status: approved$/m.test(read(g, p)));
+  await t.go(`#/r/${id}`);
+  await t.tap("أرشفه");
+  await t.says("أُرشف");
+  await leave(t);
+  await becomes(g, path, /^status: old$/m);
+  await t.go(`#/r/${id}`);
+  ok(!(await t.it("أرشفه").count()), "it can be archived twice");
+  await t.tap("أعده من الأرشيف");
+  await t.says("عاد من الأرشيف");
+  await leave(t);
+  await becomes(g, path, /^status: current$/m);
+  // nothing else changed on the way: bringing it back is no approval
+  const plain = (x) => x.replace(/^updated: .*\n/m, "");
+  ok(plain(read(g, path)) === plain(was), `something else changed: ${read(g, path)}`);
+  // a rule comes back only when the owner approves it anew
+  await t.go(`#/r/${/^id: (.+)$/m.exec(read(g, rule))[1]}`);
+  await t.tap("أرشفها");
+  // of two messages only the last one stays, so its «تراجع» can mean nothing else
+  ok((await t.p.locator(".toast").count()) === 1, "two messages at once");
+  await t.tap("اعتمدها");
+  await leave(t);
+  await same(() => g.paths(MEMORY).length, n, "a file was added or lost");
+  await becomes(g, rule, /^status: approved$/m);
+});
 walk("مشروع جديد وقسم فيه، ومشروع يضيفه مساعد من خارج الموقع", async (open) => {
   const g = await central(),
     t = await open(g),

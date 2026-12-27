@@ -21,6 +21,7 @@ export class FakeGitHub {
   read(full: string, path: string, branch?: string): string;
   paths(full: string, branch?: string): string[];
   log(full: string, branch?: string): string[];
+  /** every word of the last commit */ last(full: string, branch?: string): string;
   drop(full: string, branch: string): void;
   answer(
     method: string,

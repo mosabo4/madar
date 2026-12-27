@@ -124,6 +124,10 @@ export class FakeGitHub {
     const repo = this.repos.get(full);
     return this.out(repo, ["log", "--format=%s", branch ?? repo.base]).split("\n");
   }
+  last(full, branch) {
+    const repo = this.repos.get(full);
+    return this.out(repo, ["log", "-1", "--format=%B", branch ?? repo.base]);
+  }
 
   tree(repo, base, changes) {
     const env = { GIT_INDEX_FILE: join(repo.path, `index-${Math.random().toString(36).slice(2)}`) };

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Repo } from "../github/types";
 import { repoName, skeleton } from "../memory/skeleton";
+import { VIA } from "../state/records";
 import { go, toProject } from "../state/route";
 import { addProjects, projectFrom, projects, sample, source } from "../state/store";
 import { stay } from "../state/stay";
@@ -106,7 +107,7 @@ function Fresh() {
       }
       // a file that is already there is never written over
       await source.value!.save(r.full, r.base, (now) => ({
-        message: "تجهيز ذاكرة المشروع [skip ci]",
+        message: `تجهيز ذاكرة المشروع [skip ci]\n\n${VIA}\n`,
         files: skeleton(name.trim(), about, isoDay(new Date())).filter((f) => !now.entries.some((e) => e.path === f.path)),
       }));
       const p = { ...projectFrom(r, projects.value), name: name.trim(), auto: false };

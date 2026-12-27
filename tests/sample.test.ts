@@ -154,6 +154,21 @@ describe("the invented memory of the trial", () => {
   });
 });
 
+test("one message at a time, and beside it only what went wrong", () => {
+  const undo = { label: "تراجع", run: () => undefined };
+  toasts.value = [];
+  say("اعتُمدت", "good", undo);
+  say("رُفضت", "good", undo);
+  expect(toasts.value.map((x) => x.text)).toEqual(["رُفضت"]);
+  say("لم يُحفظ تعديلك", "bad");
+  expect(toasts.value.map((x) => x.text)).toEqual(["رُفضت", "لم يُحفظ تعديلك"]);
+  say("انقطع الاتصال", "bad");
+  expect(toasts.value.map((x) => x.text)).toEqual(["رُفضت", "انقطع الاتصال"]);
+  say("نُسخ", "good");
+  expect(toasts.value.map((x) => x.text)).toEqual(["انقطع الاتصال", "نُسخ"]);
+  toasts.value = [];
+});
+
 test("no message of the trial says that something reached GitHub", () => {
   source.value = trial();
   say("حُفظت في GitHub", "good");

@@ -8,13 +8,14 @@ export interface Toast {
 }
 export const toasts = signal<Toast[]>([]);
 let n = 0;
+/** One message at a time, or the reader would not know which «تراجع» belongs to what. Only what went wrong may stand beside it. */
 export function say(words: string, tone: Toast["tone"] = "plain", act?: Toast["act"], ms = act ? 8000 : 4200): () => void {
   const id = ++n,
     text = honest(words),
     off = () => {
       toasts.value = toasts.value.filter((t) => t.id !== id);
     };
-  toasts.value = [...toasts.value.filter((t) => t.text !== text).slice(-2), { id, text, tone, ...(act ? { act } : {}) }];
+  toasts.value = [...toasts.value.filter((t) => (t.tone === "bad") !== (tone === "bad")), { id, text, tone, ...(act ? { act } : {}) }];
   setTimeout(off, ms);
   return off;
 }

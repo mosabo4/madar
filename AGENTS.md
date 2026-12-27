@@ -71,7 +71,7 @@ npm run walk          # needs Playwright; node tests/central.mjs <words> runs on
 ```
 
 Look at the page you changed at 1440 and at 390 wide. `SHOTS=<folder> node tests/central.mjs` keeps pictures of every page.
-A push to `main` is tested and published by `.github/workflows/pages.yml`.
+A push to `main` is tested and built by `.github/workflows/pages.yml`, which puts the built site on the branch `gh-pages`. GitHub Pages shows that branch; never write into it by hand.
 
 ## Things that cost time once
 

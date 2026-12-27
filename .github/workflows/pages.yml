@@ -1,3 +1,4 @@
+# يختبر كل تعديل على الفرع main، ثم يضع الموقع المبني في الفرع gh-pages، وهو ما يعرضه GitHub Pages.
 name: نشر الموقع
 
 on:
@@ -6,17 +7,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
+# إذا وصل تعديل أحدث أثناء النشر فهو الذي يُنشر
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,16 +27,24 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # كل نشر تعديل فوق ما قبله، فيبقى الرجوع إلى أي نسخة سابقة ممكنًا
+      - name: الموقع المبني إلى gh-pages
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          touch dist/.nojekyll
+          export GIT_INDEX_FILE="$RUNNER_TEMP/site"
+          git --work-tree=dist add --all --force .
+          tree=$(git write-tree)
+          last=""
+          if git fetch --quiet --depth=1 origin gh-pages; then
+            last=$(git rev-parse FETCH_HEAD)
+            if [ "$(git rev-parse "$last^{tree}")" = "$tree" ]; then
+              echo "الموقع المبني لم يتغير"
+              exit 0
+            fi
+          fi
+          git push origin "$(git commit-tree "$tree" ${last:+-p "$last"} -m "الموقع المبني من ${GITHUB_SHA::7}"):refs/heads/gh-pages"

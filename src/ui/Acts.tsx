@@ -429,6 +429,19 @@ export function moreActs(r: Rec, s: Schema | undefined): { label: string; run?: 
         say(`أُرشف${t}`, "good", { label: "تراجع", run: undo });
       },
     });
+  // a rule or a decision comes back with «اعتمدها»; everything else goes back to where such a record begins
+  if (away && r.status === away && !status.includes("approved"))
+    out.push({
+      label: `أعد${it} من الأرشيف`,
+      run: () => {
+        const undo = amend(
+          r.id,
+          { status: str(s?.properties?.status?.default) || status[0]! },
+          `${s?.title ?? r.type}، من الأرشيف: ${r.title}`,
+        );
+        say(`عاد${t} من الأرشيف`, "good", { label: "تراجع", run: undo });
+      },
+    });
   return out;
 }
 export const bodyOf = (r: Rec, s: Schema | undefined): string => r.body.trim() || (bodyField(s) ? str(r.data[bodyField(s)!]) : "");
