@@ -135,8 +135,11 @@ function Track({ t, at, today }: { t: Thread; at: (d: string) => number; today: 
     share = sums.map((s) => (t.load.size ? Math.sqrt(s / most) : 0)),
     // time runs from the right
     X = (x: number) => (100 - x).toFixed(2),
-    half = (v: number) => 0.9 + v * (HIGH / 2 - 5),
-    line = (sign: 1 | -1) => points.map((x, i) => `${X(x)} ${(HIGH / 2 + sign * half(share[i]!)).toFixed(2)}`);
+    // it grows out of its beginning and closes at its end, and a short thread stays a thread
+    room = Math.min(1, (b - a) / 14),
+    ease = (x: number) => Math.min(1, Math.min(x - a, b - x) / Math.min(3, (b - a) / 3 || 1)),
+    half = (v: number, x: number) => 0.9 + v * room * Math.sin((Math.max(0, ease(x)) * Math.PI) / 2) * (HIGH / 2 - 5),
+    line = (sign: 1 | -1) => points.map((x, i) => `${X(x)} ${(HIGH / 2 + sign * half(share[i]!, x)).toFixed(2)}`);
   return (
     <span class={`track ${t.r.status}`} aria-hidden>
       {b > a && (
