@@ -71,6 +71,8 @@ export function wordOf(m: Memory, r: Rec, at: Now): string {
       const on = str(d.decided) || str(d.answered) || str(d.date) || r.created;
       return on ? day(on.slice(0, 10)) : "";
     }
+    case "idea":
+      return r.status === "kept" ? clip(str(d.when), 40) : "";
     case "showcase":
     case "pattern":
     case "resource":
@@ -127,11 +129,13 @@ const HEADS: Record<string, Head[]> = {
   ],
   question: [
     ["open", "تنتظرك"],
-    ["answered", "أجبت عنها"],
+    ["answered", "أجبت عنها، ولم تُنفّذ بعد"],
+    ["done", "نُفّذت"],
     ["dropped", "لم تعد مطلوبة", true],
   ],
   idea: [
-    ["new", "جديدة"],
+    ["kept", "محفوظة لوقتها"],
+    ["new", "اقترحها المساعدون"],
     ["approved", "اعتمدتها"],
     ["done", "نُفذت", true],
     ["rejected", "مرفوضة", true],
@@ -254,6 +258,7 @@ const TOLD = new Set(["id", "type", "title", "status", "source", "links", "pictu
     "claimed_at",
     "claim_until",
     "done_at",
+    "done_by",
     "decided",
     "answered",
     "session",

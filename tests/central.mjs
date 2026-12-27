@@ -126,12 +126,104 @@ walk("تعارض قاعدتين: يُعتمد الاستثناء الذي طُل
   await t.go("#/waiting");
   ok(!(await t.words()).includes("ما يتعارض"), "the clash still waits");
 });
+walk("فكرة لوقتها: تُحفظ مع مرحلتها، ثم تصير مهمة", async (open) => {
+  const g = await central(),
+    t = await open(g),
+    ideas = () => g.paths(MEMORY).filter((p) => /\/ideas\//.test(p)),
+    had = ideas();
+  await t.tap("سجّل فكرة");
+  await t.p.getByLabel("الفكرة", { exact: true }).fill("وضع هادئ لصفحة الأسبوع في الليل");
+  await t.p.getByRole("radio", { name: "يومي" }).click();
+  await t.p.getByRole("radio", { name: "يذكّرني في وقتها" }).click();
+  ok(await t.p.getByRole("button", { name: "احفظها" }).isDisabled(), "it can be saved without its time");
+  await t.p.getByLabel("متى يأتي وقتها؟").fill("بعد النسخة 1.8");
+  await t.tap("احفظها");
+  await t.title("حُفظت فكرتك");
+  const [path] = ideas().filter((p) => !had.includes(p));
+  ok(path?.startsWith("projects/yawmi/ideas/"), `the idea is not in its project: ${path}`);
+  ok(/status: kept[\s\S]*when: بعد النسخة 1.8[\s\S]*then: remind[\s\S]*who: owner/.test(read(g, path)), read(g, path));
+  await t.tap("أفكارك");
+  await t.tap(/^وضع هادئ لصفحة الأسبوع/);
+  await t.tap("اطلب تنفيذها الآن");
+  await t.tap("احفظها");
+  await t.title("وضع هادئ لصفحة الأسبوع في الليل");
+  await becomes(g, path, /status: done[\s\S]*became: task-/);
+});
+walk("فكرة لمشروع جديد: تبقى حتى يبدأ، ثم تصير مشروعًا له بداية", async (open) => {
+  const g = await central(),
+    t = await open(g);
+  await t.tap("سجّل فكرة");
+  await t.p.getByLabel("الفكرة", { exact: true }).fill("Bird Atlas");
+  await t.tap("احفظها");
+  await t.title("حُفظت فكرتك");
+  await t.tap("أفكارك");
+  await t.tap(/^Bird Atlas/);
+  await t.tap("ابدأ المشروع");
+  await t.tap("احفظه");
+  await same(() => g.paths(MEMORY).some((p) => p === "projects/bird-atlas/README.md"), true, "the project", 14000);
+  ok(/^started: \d{4}-\d\d-\d\d$/m.test(read(g, "projects/bird-atlas/README.md")), "nobody wrote down when it began");
+});
+walk("الخط الزمني: من الشغالة إلى المنتهية، وتاريخ يُصحَّح ونهاية تُكتب", async (open) => {
+  const g = await central(),
+    t = await open(g),
+    file = "projects/yawmi/README.md";
+  await t.go("#/galaxy");
+  await t.tap("الخط الزمني");
+  await t.says(/يُعمل عليها الآن[\s\S]*متوقفة[\s\S]*انتهت[\s\S]*فهرس المكتبة/);
+  ok(!(await t.words()).includes("حديقة السطح"), "a project that is only an idea has begun");
+  await t.tap(/^يومي/);
+  await t.tap("صحّح التواريخ");
+  await t.p.getByLabel("بدأ في").fill("2026-01-05");
+  await t.tap("احفظ التواريخ");
+  await t.says(/بدأ في 5 يناير/);
+  await t.tap("انتهى المشروع");
+  await t.says(/وانتهى في/);
+  await leave(t);
+  await becomes(g, file, /status: done[\s\S]*/);
+  ok(/^started: 2026-01-05$/m.test(read(g, file)) && /^ended: \d{4}-/m.test(read(g, file)), read(g, file));
+});
+walk("ما قيل ولم يُنفّذ: يظهر جوابه، ومعه طلب التنفيذ", async (open) => {
+  const g = await central(),
+    t = await open(g);
+  await t.go("#/network");
+  await t.tap(/^قلته ولم يُنفّذ بعد/);
+  await t.says(/ما أول يوم في الأسبوع؟[\s\S]*جوابك: الأحد/);
+  const to = new URL(await t.p.getByRole("link", { name: "افتح Claude لينفذها" }).getAttribute("href"));
+  ok(to.origin === "https://claude.ai" && to.searchParams.get("repositories") === MEMORY, String(to));
+  g.commit(MEMORY, "نُفّذ جوابه", {
+    "projects/yawmi/questions/week-start.md": read(g, "projects/yawmi/questions/week-start.md").replace(
+      "status: answered",
+      "status: done\nresult: صار الأحد أول الأسبوع",
+    ),
+  });
+  await t.p.reload();
+  await t.go("#/r/question-week-start");
+  await t.says(/ما فُعل به: صار الأحد أول الأسبوع/);
+});
+walk("تغيّر اسم مستودع الذاكرة: يقرأ الموقع ويكتب بالاسم الجديد", async (open) => {
+  const g = await central(),
+    t = await open(g),
+    r = g.repos.get(MEMORY);
+  await t.title("من أين تبدأ؟");
+  r.was = MEMORY;
+  r.full = "demo/renamed-memory";
+  await t.p.reload();
+  await t.title("من أين تبدأ؟");
+  await t.go("#/r/rule-dark-first");
+  await t.p.waitForTimeout(800);
+  await t.tap("اعتمدها");
+  await t.says("اعتُمدت");
+  await leave(t);
+  await becomes(g, "knowledge/design/rules/dark-first.md", /status: approved/);
+  const wrote = g.asked.filter((x) => x.method === "PATCH");
+  ok(wrote.length && wrote.every((x) => x.path.includes("renamed-memory")), "it still writes through the old name");
+});
 walk("الوارد: فكرة تُسجَّل في ثوان، ثم تصير قاعدة في مجالها", async (open) => {
   const g = await central(),
     t = await open(g),
     inbox = () => g.paths(MEMORY).filter((p) => p.startsWith("inbox/") && !p.endsWith("README.md"));
   const had = inbox();
-  await t.tap("سجّل فكرة");
+  await t.go("#/inbox/new");
   await t.p.getByLabel("الفكرة أو الملاحظة").fill("لا يلمس النص حافة الصورة أبدًا، ويبقى بينهما 24 نقطة.");
   await t.tap("احفظها");
   await t.title("حُفظت في الوارد");
@@ -638,6 +730,11 @@ const YAWMI = "#/p/yawmi",
     ...["clash", "questions", "review", "approve", "inbox"].map((x) => `#/waiting/${x}`),
     "#/inbox",
     "#/inbox/new",
+    "#/ideas",
+    "#/ideas/new",
+    "#/timeline",
+    "#/timeline/yawmi",
+    "#/todo",
     "#/context",
     "#/context?p=yawmi&d=domain-design",
     "#/time",

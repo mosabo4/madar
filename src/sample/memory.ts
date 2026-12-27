@@ -87,6 +87,7 @@ project(
     about: "مخطط لمدينة ساحلية متخيَّلة: الحركة، والواجهة البحرية، والسكن، والماء.",
     goals: ["تقرير يفهمه غير المتخصص", "خرائط تُقرأ من نظرة واحدة"],
     status: "active",
+    started: "{74}",
     stage: "كتابة الفصلين 4 و5",
     next: "رسم الشكل 5-2 بعد جواب Q-009، ثم تصدير نسخة PDF جديدة.",
     domain: ["domain-urban-planning", "domain-transport", "domain-gis", "domain-design", "domain-writing"],
@@ -110,6 +111,7 @@ project(
     about: "تطبيق يجمع مهام اليوم وعاداته في صفحة واحدة.",
     goals: ["يُفتح ويُغلق في أقل من دقيقة", "لا يعاقب من نسي"],
     status: "active",
+    started: "{52}",
     stage: "النسخة 1.8 جاهزة للمراجعة",
     next: "تجربة صفحة الأسبوع على جوال حقيقي، ثم نشر النسخة 1.8.",
     domain: ["domain-programming", "domain-design"],
@@ -130,6 +132,7 @@ project(
   {
     about: "وصفات البيت بكتابة قصيرة.",
     status: "paused",
+    started: "{90}",
     stage: "أول سبع وصفات",
     next: "اختيار وحدة المقادير.",
     domain: ["domain-writing"],
@@ -147,6 +150,21 @@ project(
     next: "معرفة ما يتحمله السطح من وزن.",
     color: "sand",
     order: 4,
+  },
+  "",
+);
+
+project(
+  "maktaba",
+  "فهرس المكتبة",
+  {
+    about: "فهرس لكتب البيت: أين كل كتاب، ومن استعاره.",
+    status: "done",
+    started: "{120}",
+    ended: "{66}",
+    stage: "سُجّلت الكتب كلها، 412 كتابًا",
+    color: "lilac",
+    order: 5,
   },
   "",
 );
@@ -988,6 +1006,23 @@ idea(
   { ...said("المطر قليل، لكن لا نضيعه", 7), projects: ["project-marsa-2040"], links: ["note-shade"] },
   "خزان صغير عند أخفض نقطة في السطح.",
 );
+idea(
+  M,
+  "night-boats",
+  "قوارب نقل ليلية بين المرسيين",
+  "kept",
+  { ...said("إذا وصلنا للحلول خلنا نسويها", 6), when: "مرحلة الحلول", then: "do" },
+  "خط قصير بعد غروب الشمس، بدل طريق جديد.",
+);
+idea(H, "night-light", "إضاءة خافتة للممر", "kept", { ...said("ذكّرني بها عند اختيار الأحواض", 4), when: "اختيار الأحواض", then: "remind" });
+idea(
+  "knowledge/general",
+  "walk-app",
+  "تطبيق لمسارات المشي",
+  "kept",
+  said("تطبيق جديد أبدأ به بعد يومي", 3),
+  "يقترح مسارًا مظللًا حسب الساعة والطقس.",
+);
 issue(
   Y,
   "double-alerts",
@@ -1209,7 +1244,9 @@ const LOG: Row[] = [
   [2, 21, ME, "الأسبوع يبدأ يوم الأحد", "@question-week-start"],
   [2, 19, ME, "فكرتان للوارد", "@inbox-oven", "@inbox-legend"],
   [2, 17, C, "صفحة الأسبوع: أول نسخة، وسؤال عن بدايته", "@question-week-start"],
+  [3, 21, ME, "فكرة تطبيق لمسارات المشي", "@idea-walk-app"],
   [3, 20, ME, "لا مزايا جديدة قبل النسخة 1.8", "@rule-yawmi-freeze", "@review-tables"],
+  [4, 20, ME, "فكرة إضاءة الممر", "@idea-night-light"],
   [
     4,
     18,
@@ -1222,6 +1259,7 @@ const LOG: Row[] = [
     "@lesson-two-sources",
   ],
   [5, 21, ME, "اعتماد فكرة وضع اليد الواحدة", "@idea-one-hand"],
+  [6, 20, ME, "فكرة القوارب الليلية", "@idea-night-boats"],
   [
     6,
     17,
@@ -1373,6 +1411,7 @@ const LOG: Row[] = [
     "@note-paper-sizes",
     "@resource-git",
   ],
+  [53, 17, C, "نقل فهرس المكتبة بعد انتهائه", "@project-maktaba"],
   [54, 10, C, "تسجيل الوكلاء", ...all("agents/", ["review-week-page", "review-tables"]), "@profile-owner"],
 ];
 /** The memory as files, on top of the files every memory begins with. */

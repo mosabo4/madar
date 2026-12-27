@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import type { AgentState } from "../core/agents";
 import { all, schemaOf, str, strings, type Rec } from "../core/memory";
 import { nameOf } from "../core/schema";
-import { waitingHandoffs } from "../core/work";
+import { answersLeft, notesLeft, waitingHandoffs } from "../core/work";
 import { tally } from "../memory/tell";
 import { acts, central, config, heard, memory, settings } from "../state/central";
 import { pageOfPath } from "../state/links";
@@ -43,6 +43,7 @@ export function NetworkPage() {
     active = list.filter((a) => a.contact === "active").length,
     tasks = tally(m, "task", all(m, "task"), at),
     given = waitingHandoffs(m).length,
+    left = answersLeft(m).length + notesLeft(m).length,
     broken = all(m, "issue").filter((r) => r.status === "open").length;
   return (
     <Names
@@ -51,6 +52,7 @@ export function NetworkPage() {
       list={now.map((a) => ({ key: `agent:${a.rec.id}`, name: a.rec.title, href: toRecord(a.rec.id), note: stateNote(a) }))}
     >
       <div class="act">
+        {left > 0 && <Btn href="#/todo">{`قلته ولم يُنفّذ بعد، ${left}`}</Btn>}
         {tasks.n > 0 && <Btn href={toList("task")}>{`المهام، ${tasks.n}`}</Btn>}
         {all(m, "handoff").length > 0 && <Btn href={toList("handoff")}>{given ? `التسليمات، ${given}` : "التسليمات"}</Btn>}
         <Btn href={toList("session")}>الجلسات</Btn>

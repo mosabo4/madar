@@ -43,6 +43,7 @@ homesOf((id) => {
   if (!r) return "#/";
   if (r.type === "agent") return "#/network";
   if (r.type === "inbox") return "#/inbox";
+  if (r.type === "idea" && !r.project) return "#/ideas";
   if (r.type === "profile") return "#/brain";
   const p = r.project && slugFor(r.project);
   if (p)

@@ -133,10 +133,13 @@ const SILENT = new Set([
     "became",
     "read",
     "applied",
+    "done_by",
+    "ended",
   ]),
   /** what the owner adds is approved by that alone */ OWN: Record<string, Data> = {
     rule: { status: "approved", kind: "default" },
     decision: { status: "approved" },
+    idea: { status: "kept" },
     exception: { status: "approved" },
     identity: { status: "current" },
   };
@@ -162,6 +165,7 @@ function New({ s, q, from }: { s: Schema; q: Query; from: Rec | undefined }) {
           link = /https?:\/\/\S+/.exec(text)?.[0];
         v.title = from.title;
         if (main) v[main] = text === from.title ? "" : text;
+        if (type === "project") v.about = text;
         if (link && s.properties?.url) v.url = link;
       }
       return { ...v, ...(fresh ? recall<Data>(place, {}) : {}) };

@@ -3,6 +3,7 @@ import { find } from "./find";
 import { areasOf, isOver, kindOf, rulesFor, type Ruling, type Target } from "./rules";
 import { nameOf } from "./schema";
 import { fold, keysOf, tokensOf } from "./text";
+import { answersLeft, ideasKept, notesLeft } from "./work";
 import { tell, tokensIn } from "./tokens";
 
 /**
@@ -306,9 +307,7 @@ export function contextFor(m: Memory, ask: Ask): Context {
           ),
       ];
     const desk = `${folderOf(project.path)}/notes-to-claude/`,
-      told = m.docs.filter(
-        (f) => f.path.startsWith(desk) && /\/N-\d+\.md$/.test(f.path) && /^status:\s*(new|read|doing)\s*$/m.test(f.text),
-      ),
+      told = notesLeft(m, project.id),
       board = m.docs.find((f) => f.path === `${desk}references.md`);
     if (told.length)
       state.unshift(
@@ -321,6 +320,25 @@ export function contextFor(m: Memory, ask: Ask): Context {
       );
     if (board && visual)
       state.unshift(plainItem(board.path, `- المراجع البصرية التي اختارها صاحب المشروع، وكلامه عن كل واحد: ${board.path}`, true, 9));
+    state.push(
+      ...ideasKept(m, project.id).map((r) => {
+        const when = fold(str(r.data.when)),
+          words = r.text === r.title ? "" : ` ${cut(r.text, 300)}`;
+        return when
+          ? item(
+              r,
+              `- فكرة محفوظة لوقتها: ${fold(r.title)}.${words} وقتها: ${when}. ${r.data.then === "do" ? "حين يصل العمل إليه نفّذها من نفسك، وأخبره بذلك." : "حين يصل العمل إليه ذكّره بها، ولا تنفذها قبل أن يوافق."} ${mark(r)}`,
+              true,
+            )
+          : item(r, `- فكرة يبدأ بها صاحب المشروع حين يريد، فلا تنفذها من نفسك: ${fold(r.title)}.${words} ${mark(r)}`, false, near(r));
+      }),
+    );
+    // his answers come before all else: the work went on without them until now
+    state.unshift(
+      ...answersLeft(m, project.id).map((r) =>
+        item(r, `- أجاب عن «${fold(r.title)}»: «${cut(str(r.data.answer), 400)}». لم يُنفّذ بعد، فابدأ به ${mark(r)}`, true, 10),
+      ),
+    );
     const had = parts.find((p) => p.key === "state");
     if (had) {
       had.items.push(...state);

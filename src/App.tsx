@@ -18,6 +18,7 @@ import { ContextPage } from "./views/Context";
 import { Form } from "./views/Form";
 import { Galaxy } from "./views/Galaxy";
 import { Home, Opening } from "./views/Home";
+import { Ideas, KeepIdea } from "./views/Ideas";
 import { Inbox } from "./views/Inbox";
 import { ListPage } from "./views/List";
 import { NetworkPage } from "./views/Network";
@@ -31,6 +32,8 @@ import { Search } from "./views/Search";
 import { Settings } from "./views/Settings";
 import { Share } from "./views/Share";
 import { Time } from "./views/Time";
+import { Story, Timeline } from "./views/Timeline";
+import { Todo } from "./views/Todo";
 import { Waiting } from "./views/Waiting";
 import { day, time } from "./words";
 
@@ -104,6 +107,7 @@ const PART: Partial<Record<Route["page"], string>> = {
   area: "brain",
   network: "network",
   inbox: "inbox",
+  ideas: "inbox",
   context: "context",
   time: "time",
   review: "review",
@@ -144,6 +148,12 @@ function PageOf({ r, solo }: { r: Route; solo?: boolean }) {
       return <Waiting part={r.part} />;
     case "inbox":
       return <Inbox part={r.part} q={r.q} />;
+    case "ideas":
+      return r.part === "new" ? <KeepIdea q={r.q} /> : <Ideas />;
+    case "timeline":
+      return r.id ? <Story key={r.id} id={r.id} /> : <Timeline />;
+    case "todo":
+      return <Todo />;
     case "context":
       return <ContextPage q={r.q} />;
     case "time":

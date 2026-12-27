@@ -109,7 +109,7 @@ async function reload(): Promise<void> {
     // documents that were opened while this was on its way stay open
     now.value = now.value && now.value !== known ? withDocs(c, [...now.value.docs.values()]) : c;
     lost.value = null;
-    if (c.branch !== at.branch) place.value = { full: c.full, branch: c.branch };
+    if (c.branch !== at.branch || c.full !== at.full) place.value = { full: c.full, branch: c.branch };
     stopped.value = s.lag ? because(s.lag) : null;
     await readActs(s, c);
   } catch (e) {

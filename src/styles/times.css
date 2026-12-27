@@ -1,0 +1,159 @@
+/* Projects on one line of time: threads of light from the day each began. */
+.scale {
+  position: relative;
+  height: 30px;
+  margin-top: 34px;
+  border-bottom: 1px solid var(--hair);
+  font-size: 15px;
+  color: var(--quiet);
+}
+.scale span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.scale .now {
+  inset-inline-end: 0;
+  color: var(--soft);
+}
+.threads > li + li {
+  border-top: 1px solid var(--hair);
+}
+.threads a {
+  display: grid;
+  padding: 18px 0 14px;
+}
+.track {
+  position: relative;
+  height: 40px;
+  margin-inline: 7px;
+}
+.track i {
+  position: absolute;
+  top: 50%;
+  border-radius: 50%;
+}
+.track .way {
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(to left, color-mix(in srgb, var(--tint) 35%, transparent), var(--tint));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--tint) 55%, transparent);
+}
+.track .dot {
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2);
+  background: var(--tint);
+  box-shadow: 0 0 10px var(--tint);
+}
+.track .from,
+.track .to {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+}
+.track .from {
+  background: var(--ground);
+  border: 2px solid var(--tint);
+}
+.track .to {
+  background: #fff;
+  box-shadow:
+    0 0 6px #fff,
+    0 0 20px 5px var(--tint);
+}
+.track.done .to {
+  background: var(--tint);
+  box-shadow: none;
+}
+.track.paused .way {
+  opacity: 0.55;
+}
+.track.paused .to {
+  background: var(--ground);
+  border: 2px dashed var(--tint);
+  box-shadow: none;
+}
+.track.active .to {
+  animation: glow 3.4s ease-in-out infinite;
+}
+.threads a:hover .way,
+.threads a:focus-visible .way {
+  box-shadow: 0 0 22px 2px var(--tint);
+}
+@keyframes glow {
+  50% {
+    box-shadow:
+      0 0 4px #fff,
+      0 0 12px 2px var(--tint);
+  }
+}
+.story {
+  position: relative;
+  margin-top: 44px;
+  padding-inline-start: 34px;
+}
+.story::before {
+  content: "";
+  position: absolute;
+  inset-block: 16px;
+  inset-inline-start: 6px;
+  width: 2px;
+  background: linear-gradient(var(--tint), color-mix(in srgb, var(--tint) 25%, transparent));
+}
+.story > li {
+  position: relative;
+  padding-bottom: 30px;
+}
+.story > li:last-child {
+  padding-bottom: 0;
+}
+.story > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -32px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 10px var(--tint);
+}
+.story > .alight::before {
+  background: #fff;
+  box-shadow:
+    0 0 6px #fff,
+    0 0 18px 4px var(--tint);
+}
+.story > .begin::before {
+  background: var(--ground);
+  border: 2px solid var(--tint);
+  box-shadow: none;
+}
+.story p,
+.story small {
+  color: var(--soft);
+}
+.story small {
+  margin-inline-start: 12px;
+  font-size: 15px;
+  color: var(--quiet);
+}
+.story ul a:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.dates label {
+  display: grid;
+  gap: 6px;
+  max-width: 280px;
+}
+.dates input {
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  .track .to {
+    animation: none !important;
+  }
+}

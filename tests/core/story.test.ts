@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { buildMemory } from "../../src/core/memory";
+import { edited } from "../../src/core/make";
+import { momentsOf, spanOf } from "../../src/core/story";
+import { readSchemas } from "../../src/core/schema";
+import { starter } from "./fix";
+
+const schemas = readSchemas(starter().filter((f) => f.path.startsWith("system/schemas/")) as never);
+const memory = (head: string, ...more: { path: string; text: string }[]) =>
+  buildMemory(
+    [
+      { path: "projects/a/README.md", text: `---\nid: project-a\ntype: project\ntitle: أ\nabout: شيء\n${head}\n---\n` },
+      {
+        path: "projects/a/sessions/s.md",
+        text: "---\nid: session-s\ntype: session\ntitle: عمل\nstatus: closed\nagent: agent-x\nstarted: 2026-03-04T10:00:00Z\n---\n",
+      },
+      ...more,
+    ].map((f, i) => ({ sha: String(i), ...f })) as never,
+    schemas,
+  );
+const span = (head: string) => {
+  const m = memory(head);
+  return spanOf(m, m.records.get("project-a")!);
+};
+describe("the way of a project through time", () => {
+  it("takes the days that were written down, and says when it only knows the oldest trace", () => {
+    expect(span("status: active\nstarted: 2026-01-02\ncreated: 2026-03-01")).toEqual({
+      from: "2026-01-02",
+      to: "",
+      sureFrom: true,
+      sureTo: false,
+    });
+    expect(span("status: active\ncreated: 2026-03-20")).toMatchObject({ from: "2026-03-04", sureFrom: false });
+    expect(span("status: done\nstarted: 2026-01-02\nended: 2026-04-01")).toMatchObject({ to: "2026-04-01", sureTo: true });
+    expect(span("status: done\nstarted: 2026-01-02")).toMatchObject({ to: "2026-03-04", sureTo: false });
+    // a project that is only an idea has not begun
+    expect(span("status: idea\ncreated: 2026-01-02")).toBeUndefined();
+  });
+  it("has a point for a day of work", () => {
+    expect(momentsOf(memory("status: active"), "project-a").map((x) => [x.day, x.rec.id])).toEqual([["2026-03-04", "session-s"]]);
+  });
+  it("writes down by itself when a project begins, ends and goes on", () => {
+    const s = schemas.get("project"),
+      of = (head: string, set: Record<string, string>) => edited(s, `---\nid: project-a\ntype: project\n${head}\n---\n`, set, "2026-05-05");
+    expect(of("status: idea", { status: "active" })).toContain("started: 2026-05-05");
+    expect(of("status: active\nstarted: 2026-01-01", { status: "done" })).toMatch(/started: 2026-01-01[\s\S]*ended: 2026-05-05/);
+    expect(of("status: active", { status: "done", ended: "2026-04-04" })).toContain("ended: 2026-04-04");
+    expect(of("status: done\nended: 2026-04-04", { status: "active" })).not.toContain("ended");
+  });
+});

@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import type { Project } from "../memory/load";
 import { why } from "../state/records";
-import { toForm, toProject } from "../state/route";
+import { toForm, toProject, toTimeline } from "../state/route";
 import { files, projects, waitingAll } from "../state/store";
 import { waitsIn } from "../state/waits";
 import { N, count, waits } from "../words";
@@ -36,6 +36,7 @@ export function Galaxy() {
             أضف مشروعًا
           </Btn>
         )}
+        {all.length > 0 && <Btn href={toTimeline()}>الخط الزمني</Btn>}
         {done.length > 0 && !old && <Btn onClick={() => setOld(true)}>{`المشاريع المنتهية، ${done.length}`}</Btn>}
       </div>
     </Names>

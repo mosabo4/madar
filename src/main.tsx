@@ -5,6 +5,7 @@ import "./styles/scene.css";
 import "./styles/page.css";
 import "./styles/prose.css";
 import "./styles/record.css";
+import "./styles/times.css";
 import { App } from "./App";
 import { beQuiet, go } from "./state/route";
 

@@ -7165,6 +7165,15 @@ function queue(m, now, agent = "", project = "") {
 var byWeight = (a, b) => (WEIGHT[str(a.data.priority)] ?? 1) - (WEIGHT[str(b.data.priority)] ?? 1) || dayOf(a).localeCompare(dayOf(b));
 /** What still waits for an answer of the owner. A project named: only what belongs to it. */
 var openQuestions = (m, project = "") => all(m, "question").filter((q) => q.status === "open" && (!project || q.project === project)).sort(byWeight);
+/** What the owner has answered and nobody has acted on yet. An answer reaches an assistant only when it is told of it. */
+var answersLeft = (m, project = "") => all(m, "question").filter((q) => q.status === "answered" && (!project || q.project === project)).sort(byWeight);
+/** The same for the older notes: answers to the lines of a table stand there, and each file says how far it has come. */
+function notesLeft(m, project = "") {
+	const home = project ? `${folderOf(m.records.get(project)?.path ?? "")}/` : "";
+	return m.docs.filter((f) => f.path.startsWith(home) && /(?:^|\/)notes-to-claude\/N-\d+\.md$/.test(f.path) && /^status:[ \t]*(?:new|read|doing)[ \t]*$/m.test(f.text));
+}
+/** What the owner thought of and keeps for its time. */
+var ideasKept = (m, project = "") => all(m, "idea").filter((r) => r.status === "kept" && (!project || r.project === project || strings(r.data.projects).includes(project)));
 var waitingHandoffs = (m, agent = "") => all(m, "handoff").filter((h) => h.status === "waiting" && (!agent || !str(h.data.to) || str(h.data.to) === "any" || str(h.data.to) === agent));
 // src/core/agents.ts
 var trailer = (body, name) => new RegExp(`^${name}:[ \\t]*(.+)$`, "im").exec(body)?.[1]?.trim() ?? "";
@@ -7863,9 +7872,14 @@ function contextFor(m, ask) {
 			].includes(r.status) && r !== task).map((r) => item(r, line$1(r, `[مهمة، ${nameOf(m.schemas.get("task"), "status", r.status)}]`), false, near(r) + (r.data.when === "now" ? 3 : 0))),
 			...of("question").filter((r) => r.status === "open").map((r) => item(r, line$1(r, `[سؤال ينتظر صاحب المشروع]${r.data.interim ? ` يُعمل مؤقتًا بهذا: ${cut(str(r.data.interim), 240)}` : ""}`), false, near(r) + 1))
 		];
-		const desk = `${folderOf(project.path)}/notes-to-claude/`, told = m.docs.filter((f) => f.path.startsWith(desk) && /\/N-\d+\.md$/.test(f.path) && /^status:\s*(new|read|doing)\s*$/m.test(f.text)), board = m.docs.find((f) => f.path === `${desk}references.md`);
+		const desk = `${folderOf(project.path)}/notes-to-claude/`, told = notesLeft(m, project.id), board = m.docs.find((f) => f.path === `${desk}references.md`);
 		if (told.length) state.unshift(plainItem(desk, lines("- كلام صاحب المشروع الذي لم يُنفذ بعد، ومنه أجوبته عن الأسئلة. اقرأه قبل أن تبدأ:", ...told.map((f) => `  - ${f.path}`)), true, 9));
 		if (board && visual) state.unshift(plainItem(board.path, `- المراجع البصرية التي اختارها صاحب المشروع، وكلامه عن كل واحد: ${board.path}`, true, 9));
+		state.push(...ideasKept(m, project.id).map((r) => {
+			const when = fold(str(r.data.when)), words = r.text === r.title ? "" : ` ${cut(r.text, 300)}`;
+			return when ? item(r, `- فكرة محفوظة لوقتها: ${fold(r.title)}.${words} وقتها: ${when}. ${r.data.then === "do" ? "حين يصل العمل إليه نفّذها من نفسك، وأخبره بذلك." : "حين يصل العمل إليه ذكّره بها، ولا تنفذها قبل أن يوافق."} ${mark(r)}`, true) : item(r, `- فكرة يبدأ بها صاحب المشروع حين يريد، فلا تنفذها من نفسك: ${fold(r.title)}.${words} ${mark(r)}`, false, near(r));
+		}));
+		state.unshift(...answersLeft(m, project.id).map((r) => item(r, `- أجاب عن «${fold(r.title)}»: «${cut(str(r.data.answer), 400)}». لم يُنفّذ بعد، فابدأ به ${mark(r)}`, true, 10)));
 		const had = parts.find((p) => p.key === "state");
 		if (had) {
 			had.items.push(...state);
@@ -7987,6 +8001,7 @@ function draft(m, type, values, w) {
 	}
 	const name = id.slice(type.length + 1), place = placeFor(m, s, spot), path = inFolder ? `${place}/${name}/${s["x-file"]}` : `${place}/${type === "session" ? `${w.today}-` : ""}${name}.md`;
 	const defaults = {};
+	if (type === "project" && (values.status ?? "active") === "active") defaults.started = w.today;
 	for (const [k, f] of Object.entries(s.properties ?? {})) if (f.default !== void 0) defaults[k] = f.default;
 	const words = main ? str(values[main]) : "", area = spot.domain && !spot.project && s["x-place"] !== "root" ? void 0 : spot.domain, data = {
 		id,
@@ -8045,6 +8060,12 @@ function ordered(s, d) {
 function edited(s, src, values, today) {
 	const main = bodyField(s), { ...change } = values, words = main && main in change ? str(change[main]) : void 0;
 	if (main) delete change[main];
+	if (s?.$id === "project") {
+		const had = readFront(src)?.data ?? {};
+		if (change.status === "active" && had.status === "idea" && !had.started && !change.started) change.started = today;
+		if (change.status === "done" && had.status !== "done" && !change.ended) change.ended = today;
+		if (change.status && change.status !== "done" && had.ended && !("ended" in change)) change.ended = "";
+	}
 	return changeFront(src, {
 		...change,
 		updated: today
@@ -8085,7 +8106,19 @@ var answered = (r, text, today, words, where) => ({
 	status: "answered",
 	answer: text,
 	answered: today,
+	...r.status === "done" ? {
+		result: "",
+		done_by: "",
+		done_at: ""
+	} : {},
 	...byOwner(r, today, words.trim() || void 0, where)
+});
+/** What an assistant made of an answer. The answer itself stays as the owner gave it. */
+var carried = (agent, result, today) => ({
+	status: "done",
+	result,
+	done_by: agent,
+	done_at: today
 });
 /** A yes or a no to work that may only begin once the owner agrees. */
 var permitted = (r, yes, today, words, where) => ({
@@ -8761,7 +8794,7 @@ var HELP = `ذاكرة مشتركة: أداة واحدة للقراءة والك
 
 ابدأ وانتهِ
   start    --agent <وكيل> --project <مشروع> [--domain design] [--output app] ["المهمة بكلمات"]
-           يفتح جلسة، ويعطيك السياق المناسب، وما ينتظرك من تسليمات ومهام
+           يفتح جلسة، ويعطيك السياق المناسب، وما ينتظرك من أجوبة وتسليمات ومهام
   end      --did "..." [--left "..."] [--next "..."] [--applied rule-x]     يغلق الجلسة ويسجل ما حدث
 
 اقرأ
@@ -8771,7 +8804,7 @@ var HELP = `ذاكرة مشتركة: أداة واحدة للقراءة والك
   show     <معرّف>            السجل وما يشير إليه وما يرتبط به
   list     <نوع> [--project ..] [--status ..]
   kinds    [نوع]              الأنواع، أو حقول نوع واحد
-  queue    [--project ..]      المهام المتاحة بالترتيب
+  queue    [--project ..]      ما ينتظر التنفيذ: أجوبة صاحب الذاكرة، ثم المهام المتاحة بالترتيب
 
 اكتب
   new      <نوع> --title "..." [--project ..|--domain ..] [--body "..."] [--set field=value ...] [--slug english-name]
@@ -8780,6 +8813,7 @@ var HELP = `ذاكرة مشتركة: أداة واحدة للقراءة والك
   release  <مهمة>              تعيدها إلى الانتظار
   block    <مهمة> --why "..."
   done     <مهمة> --result "..."      تنتقل إلى مراجعة صاحب الذاكرة
+  done     <سؤال|ملاحظة|فكرة> --result "..."   نفّذت ما قاله، وهذا ما فعلته
   handoff  --task <مهمة> [--to <وكيل>] --did "..." --left "..." [--beware "..."]
   accept   <تسليم>
 
@@ -8910,6 +8944,18 @@ var asking = (q) => [
 	str(q.data.interim) ? `  يُعمل الآن بهذا: ${str(q.data.interim).replace(/\s+/g, " ")}` : "",
 	strings(q.data.options).length ? `  الخيارات: ${strings(q.data.options).join("، ")}` : ""
 ].filter(Boolean).join("\n");
+/** What the owner said and nobody has acted on: answers in records, and the older notes with answers to the lines of tables. */
+function said(m, project = "", most = 20) {
+	const list = answersLeft(m, project), notes = notesLeft(m, project), n = list.length + notes.length, flat = (s, k) => s.replace(/\s+/g, " ").length > k ? `${s.replace(/\s+/g, " ").slice(0, k)}…` : s.replace(/\s+/g, " "), home = (r) => !project && r.project ? ` (${m.records.get(r.project)?.title ?? r.project})` : "";
+	if (!n) return "";
+	return [
+		`قاله صاحب الذاكرة ولم يُنفّذ بعد، ${n}. ابدأ به قبل أي مهمة:`,
+		...list.slice(0, most).map((q) => `- ${q.title}${home(q)}\n  جوابه: «${flat(str(q.data.answer), 300)}»  ${q.id}`),
+		...list.length > most ? [`- و${list.length - most} غيرها: ${TOOL} list question --status answered`] : [],
+		...notes.slice(0, most).map((f) => `- كلامه في ${f.path}`),
+		`بعد كل واحد: ${TOOL} done <المعرّف> --result "ما فعلته وأين"`
+	].join("\n");
+}
 /** field=value; a list is written with | between its parts, a group as JSON. */
 function values(m, type, pairs) {
 	const s = m.schemas.get(type), out = {};
@@ -9156,6 +9202,8 @@ var COMMANDS = {
 		d.out(c.text);
 		d.out(`\n---\n\nالجلسة: ${made.id}\n${saved}`);
 		if (now?.note && !saved.includes(now.note)) d.out(now.note);
+		const words = said(m, project?.id);
+		if (words) d.out(`\n${words}`);
 		if (wait.length) d.out(`\nتسليمات تنتظرك:\n${wait.map((h) => `- ${h.title}  ${h.id}`).join("\n")}\nاستلمها: node system/tools/memory.mjs accept <المعرّف>`);
 		if (next.length) d.out(`\nمهام متاحة:\n${next.map((t) => `- ${t.title}  ${t.id}`).join("\n")}\nاحجزها قبل أن تبدأ: node system/tools/memory.mjs claim <المعرّف>`);
 		const asks = openQuestions(m, project?.id);
@@ -9168,7 +9216,7 @@ var COMMANDS = {
 		if (!id) throw new Refused("لا توجد جلسة مفتوحة. ابدأ بـ start، أو أضف --session <معرّف>");
 		const did = many(d.a, "did"), left = many(d.a, "left"), next = many(d.a, "next");
 		if (!did.length) throw new Refused("اكتب ما أُنجز: --did \"...\"");
-		let asks = [], offers = [];
+		let asks = [], offers = [], still = [];
 		const saved = write(d, (m, files) => {
 			const s = lookup(m, id, "session"), src = files.find((f) => f.path === s?.path)?.text;
 			if (!s || !src) throw new Refused(`لا توجد جلسة باسم ${id} على الفرع المشترك`);
@@ -9179,6 +9227,7 @@ var COMMANDS = {
 			});
 			const agent = str(s.data.agent), fresh = (r) => Number(str(r.data.by) === agent && r.created >= str(s.data.started).slice(0, 10));
 			asks = openQuestions(m, s.project).sort((a, b) => fresh(b) - fresh(a));
+			still = answersLeft(m, s.project);
 			offers = [...m.records.values()].filter((r) => r.status === "proposed" && fresh(r));
 			return {
 				message: signed(`نهاية جلسة: ${s.title}`, agent, id),
@@ -9196,6 +9245,7 @@ var COMMANDS = {
 		});
 		if (d.repo.config("memory.session") === id) d.repo.config("memory.session", "");
 		d.out(`أُغلقت الجلسة ${id}\n${saved}`);
+		if (left.length === 0 && still.length) d.out(`\nبقي مما قاله ${still.length} لم يُنفّذ بعد:\n${still.slice(0, 5).map((q) => `- ${q.title}  ${q.id}`).join("\n")}\nنفّذت شيئًا منها؟ ${TOOL} done <المعرّف> --result "..."`);
 		if (asks[0]) d.out(`\nاختم ردك عليه بهذا السؤال، في سطر واحد:\n${asking(asks[0])}\nإذا أجاب: ${TOOL} answer ${asks[0].id} "كلامه كما قاله"${asks.length > 1 ? `\nوتنتظره في الموقع أسئلة أخرى، ${asks.length - 1}. اذكر عددها ولا تسردها.` : ""}`);
 		if (offers.length) d.out(`\nمقترحات كتبتها وتنتظر موافقته، ${offers.length}. أخبره بها:\n${offers.slice(0, 5).map((r) => `- ${r.title}  ${r.id}`).join("\n")}\nإذا وافق: ${TOOL} approve <السجل> "كلامه كما قاله"`);
 		if (d.a.local !== true) {
@@ -9281,7 +9331,8 @@ var COMMANDS = {
 		return 0;
 	},
 	queue(d) {
-		const m = memoryOf(d.repo.working()), { project } = target(d, m), list = queue(m, d.moment, agentId(d, m, false), project?.id);
+		const m = memoryOf(d.repo.working()), { project } = target(d, m), list = queue(m, d.moment, agentId(d, m, false), project?.id), words = said(m, project?.id);
+		if (words) d.out(`${words}\n`);
 		d.out(list.length ? list.map((t) => `${label(m, t)}${t.data.sensitive === true && t.data.ok !== "given" ? "  (تنتظر الموافقة)" : ""}`).join("\n") : "لا مهام متاحة.");
 		return 0;
 	},
@@ -9365,7 +9416,7 @@ var COMMANDS = {
 		to: "blocked",
 		why: one(d.a, "why")
 	})),
-	done: (d) => work(d, "أُنجزت", (m, t, agent) => settle(m, t, {
+	done: (d) => /(?:^|\/)N-\d+(?:\.md)?$/.test(d.a._[1] ?? "") || ["question", "idea"].some((t) => lookup(memoryOf(d.repo.working()), d.a._[1] ?? "", t)) ? acted(d) : work(d, "أُنجزت", (m, t, agent) => settle(m, t, {
 		agent,
 		now: d.moment
 	}, {
@@ -9459,14 +9510,14 @@ var COMMANDS = {
 		const saved = write(d, (m, files) => {
 			const agent = agentId(d, m), q = lookup(m, d.a._[1] ?? "", "question");
 			if (!q) throw new Refused(`لا يوجد سؤال باسم ${d.a._[1] ?? ""}`);
-			if (q.status === "answered") throw new Refused(`أُجيب من قبل: ${str(q.data.answer) || q.id}`);
+			if (["answered", "done"].includes(q.status)) throw new Refused(`أُجيب من قبل: ${str(q.data.answer) || q.id}`);
 			return {
 				message: signed(`جواب: ${q.title.slice(0, 70)}`, agent, sessionId(d)),
 				files: { [q.path]: edited(m.schemas.get("question"), files.find((f) => f.path === q.path).text, answered(q, text, d.today, text, THERE), d.today) },
 				agent
 			};
 		});
-		d.out(`سُجّل جوابه. إذا كان فيه قرار أو قاعدة فاكتبها في سجلها، ومصدرها كلامه.\n${saved}`);
+		d.out(`سُجّل جوابه. إذا كان فيه قرار أو قاعدة فاكتبها في سجلها، ومصدرها كلامه.\nوحين تنفذه: ${TOOL} done ${d.a._[1]} --result "ما فعلته وأين"\n${saved}`);
 		return 0;
 	},
 	check(d) {
@@ -9555,6 +9606,52 @@ var COMMANDS = {
 		return 0;
 	}
 };
+/** What the owner said has been done: a question that he answered, or one of his older notes. He reads there what became of it. */
+function acted(d) {
+	const word = d.a._[1] ?? "", result = one(d.a, "result").trim();
+	if (!result) throw new Refused("اكتب ما فعلته ليقرأه صاحب الذاكرة: --result \"ما تغيّر وأين، أو لماذا لم يلزم شيء\"");
+	let title = "";
+	const saved = write(d, (m, files) => {
+		const agent = agentId(d, m), q = lookup(m, word, "question");
+		if (q) {
+			if (q.status === "open") throw new Refused(`لم يُجب عنه بعد. إذا أجابك في المحادثة: ${TOOL} answer ${q.id} "كلامه كما قاله"`);
+			if (q.status === "done") throw new Refused(`نُفّذ من قبل: ${str(q.data.result) || q.id}`);
+			title = q.title;
+			return {
+				message: signed(`نُفّذ جوابه: ${q.title.slice(0, 70)}`, agent, sessionId(d)),
+				files: { [q.path]: edited(m.schemas.get("question"), files.find((f) => f.path === q.path).text, carried(agent, result, d.today), d.today) },
+				agent
+			};
+		}
+		const idea = lookup(m, word, "idea");
+		if (idea) {
+			if (!["kept", "approved"].includes(idea.status)) throw new Refused(`حالة هذه الفكرة: ${idea.status}. لا يُنفَّذ إلا ما حفظه صاحب الذاكرة أو اعتمده`);
+			title = idea.title;
+			return {
+				message: signed(`نُفّذت فكرته: ${idea.title.slice(0, 70)}`, agent, sessionId(d)),
+				files: { [idea.path]: edited(m.schemas.get("idea"), files.find((f) => f.path === idea.path).text, {
+					status: "done",
+					result
+				}, d.today) },
+				agent
+			};
+		}
+		const { project } = target(d, m), name = word.replace(/\.md$/, ""), path = name.includes("/") ? `${name}.md` : project ? `${folderOf(project.path)}/notes-to-claude/${name}.md` : "", note = files.find((f) => f.path === path);
+		if (!note) throw new Refused(path ? `لا يوجد ملف باسم ${path}` : `أضف --project، أو اكتب مسار الملاحظة كاملًا`);
+		title = path;
+		const told = changeFront(note.text, {
+			status: "done",
+			replied: `${d.today} ${d.now.toTimeString().slice(0, 5)}`
+		}).trimEnd();
+		return {
+			message: signed(`نُفّذت ملاحظته: ${path}`, agent, sessionId(d)),
+			files: { [path]: `${told}\n\n${/^##\s*رد Claude\s*$/m.test(told) ? "" : "## رد Claude\n\n"}${result}\n` },
+			agent
+		};
+	});
+	d.out(`${title}: نُفّذ\n${saved}`);
+	return 0;
+}
 function work(d, title, how) {
 	let after = "";
 	const saved = write(d, (m, files) => {

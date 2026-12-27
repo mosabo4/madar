@@ -263,7 +263,7 @@ export class FakeGitHub {
           : [...this.repos.values()].map((r) => this.repoJson(r)).sort((a, b) => b.pushed_at.localeCompare(a.pushed_at)),
       );
     const m = /^\/repos\/([^/]+\/[^/]+)(?:\/(.*))?$/.exec(path),
-      r = m && [...this.repos.values()].find((x) => x.full.toLowerCase() === m[1].toLowerCase()),
+      r = m && [...this.repos.values()].find((x) => [x.full, x.was].some((n) => n?.toLowerCase() === m[1].toLowerCase())),
       rest = m?.[2] ? decodeURIComponent(m[2]) : "";
     if (!r) no(404, "Not Found");
     if (method !== "GET" && !r.canWrite) no(403, "Resource not accessible by personal access token");

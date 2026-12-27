@@ -39,6 +39,8 @@ export const N = {
   info: { one: "معلومة واحدة", two: "معلومتان", few: "معلومات", many: "معلومة", other: "معلومة" },
   work: { one: "عمل واحد", two: "عملان", few: "أعمال", many: "عملًا", other: "عمل" },
   field: { one: "حقل واحد", two: "حقلان", few: "حقول", many: "حقلًا", other: "حقل" },
+  idea: { one: "فكرة واحدة", two: "فكرتان", few: "أفكار", many: "فكرة", other: "فكرة" },
+  year: { one: "سنة واحدة", two: "سنتان", few: "سنوات", many: "سنة", other: "سنة" },
   month: { one: "شهر واحد", two: "شهران", few: "أشهر", many: "شهرًا", other: "شهر" },
 } satisfies Record<string, Noun>;
 

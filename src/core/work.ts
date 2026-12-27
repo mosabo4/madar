@@ -1,4 +1,4 @@
-import { all, dayOf, str, strings, type Memory, type Rec } from "./memory";
+import { all, dayOf, folderOf, str, strings, type File, type Memory, type Rec } from "./memory";
 import type { Data } from "./front";
 
 /**
@@ -96,6 +96,24 @@ export const openQuestions = (m: Memory, project = ""): Rec[] =>
   all(m, "question")
     .filter((q) => q.status === "open" && (!project || q.project === project))
     .sort(byWeight);
+/** What the owner has answered and nobody has acted on yet. An answer reaches an assistant only when it is told of it. */
+export const answersLeft = (m: Memory, project = ""): Rec[] =>
+  all(m, "question")
+    .filter((q) => q.status === "answered" && (!project || q.project === project))
+    .sort(byWeight);
+/** The same for the older notes: answers to the lines of a table stand there, and each file says how far it has come. */
+export function notesLeft(m: Memory, project = ""): File[] {
+  const home = project ? `${folderOf(m.records.get(project)?.path ?? "")}/` : "";
+  return m.docs.filter(
+    (f) =>
+      f.path.startsWith(home) &&
+      /(?:^|\/)notes-to-claude\/N-\d+\.md$/.test(f.path) &&
+      /^status:[ \t]*(?:new|read|doing)[ \t]*$/m.test(f.text),
+  );
+}
+/** What the owner thought of and keeps for its time. */
+export const ideasKept = (m: Memory, project = ""): Rec[] =>
+  all(m, "idea").filter((r) => r.status === "kept" && (!project || r.project === project || strings(r.data.projects).includes(project)));
 export const waitingHandoffs = (m: Memory, agent = "") =>
   all(m, "handoff").filter(
     (h) => h.status === "waiting" && (!agent || !str(h.data.to) || str(h.data.to) === "any" || str(h.data.to) === agent),

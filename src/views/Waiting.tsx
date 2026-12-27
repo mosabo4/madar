@@ -7,11 +7,11 @@ import { bodyField, nameOf, titleOf } from "../core/schema";
 import { factsOf, inLine } from "../memory/tell";
 import { findAsk, setAnswer, putOff as putOffAsk } from "../state/asks";
 import { saveNow, saving, trouble } from "../state/auto";
-import { honest, sample } from "../state/base";
+import { honest } from "../state/base";
 import { memory, settings } from "../state/central";
 import { pageOf, pageOfPath, recordOf } from "../state/links";
 import { decide, held, make, settle, takeBack, why } from "../state/records";
-import { toProject, toWaiting } from "../state/route";
+import { inOne, toProject, toWaiting } from "../state/route";
 import { files, openProject, projectOf } from "../state/store";
 import { say } from "../state/toast";
 import { inTurn, offersIn, putOff, waitsCount, waitsNow, type Group, type Item } from "../state/waits";
@@ -440,7 +440,7 @@ function End({ group, n, left, project, onBack }: { group: Group; n: number; lef
               ? bad.kind === "offline"
                 ? "لا يوجد اتصال. تُحفظ في GitHub حين يعود."
                 : `لم تُحفظ بعد. ${bad.message}.`
-              : `${honest("حُفظت في GitHub")}${sample.value ? "" : "، ويراها كل مساعد في بداية جلسته"}.${left ? ` وأجّلت ${countObj(left, g.noun)}.` : ""}`
+              : `${honest("حُفظت في GitHub")}.${group === "questions" ? " لا يبدأ Claude وحده. ينفذها حين تطلب منه، أو في أول محادثة عن المشروع." : ""}${left ? ` وأجّلت ${countObj(left, g.noun)}.` : ""}`
       }
     >
       <div class="act">
@@ -455,6 +455,7 @@ function End({ group, n, left, project, onBack }: { group: Group; n: number; lef
             {project ? "ارجع إلى المشروع" : "ارجع إلى البداية"}
           </Btn>
         )}
+        {n > 0 && group === "questions" && inOne.value && <Btn href="#/todo">اطلب من Claude تنفيذها</Btn>}
         <Offers group={group} project={project} />
         <Btn onClick={onBack}>السابق</Btn>
       </div>

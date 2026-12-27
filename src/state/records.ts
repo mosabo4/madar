@@ -402,12 +402,17 @@ export function link(from: string, to: string, on: boolean): () => void {
   if (!r) return () => undefined;
   return amend(from, linked(r, to, on), `${on ? "ربط" : "فك ربط"}: ${r.title} و${t?.title ?? to}`);
 }
-/** Something from the inbox becomes a record of its kind, and the inbox remembers what became of it. */
+/** Something from the inbox, or an idea whose time has come, becomes a record of its kind, and the inbox remembers what became of it. */
 export function sortOut(id: string, type: string, values: Data, spot: Spot): Made {
   const r = recOf(id);
   if (!r) return { id: "", faults: [] };
   const m = make(type, { source: r.data.source, pictures: undefined, ...values, links: [id] }, spot);
-  if (!m.faults.length) amend(id, { status: "sorted", became: m.id }, `فرز: ${r.title}`);
+  if (!m.faults.length)
+    amend(
+      id,
+      { status: r.type === "idea" ? "done" : "sorted", became: m.id },
+      `${r.type === "idea" ? "بدأ العمل بالفكرة" : "فرز"}: ${r.title}`,
+    );
   return m;
 }
 export const drop = (id: string) => amend(id, { status: "sorted" }, `فرز: ${recOf(id)?.title ?? id}`);

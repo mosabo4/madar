@@ -186,6 +186,14 @@ describe("an assistant at work", () => {
     expect(text(mine)).toMatch(/who: owner[\s\S]*quote: البرتقالي ممتاز/);
     expect(last()).toContain("Agent: agent-codex");
     expect(ask(codex, ["answer", mine, "الأحمر"]).out).toContain("أُجيب من قبل: البرتقالي ممتاز");
+    // an answer is told to whoever comes next until somebody has acted on it
+    expect(ask(codex, ["queue"]).out).toContain("البرتقالي ممتاز");
+    expect(ask(codex, ["done", mine]).out).toContain("اكتب ما فعلته");
+    expect(ask(codex, ["done", old, "--result", "شيء"]).out).toContain("لم يُجب عنه بعد");
+    expect(ask(codex, ["done", mine, "--result", "صار التنبيه برتقاليًا"]).code).toBe(0);
+    expect(text(mine)).toMatch(/status: done[\s\S]*answer: البرتقالي ممتاز/);
+    expect(text(mine)).toMatch(/result: صار التنبيه برتقاليًا[\s\S]*done_by: agent-codex/);
+    expect(ask(codex, ["queue"]).out).not.toContain("البرتقالي ممتاز");
     expect(ask(codex, ["approve", offer]).out).toContain("كما قاله");
     expect(ask(codex, ["approve", offer, "نعم، اعتمدها"]).code).toBe(0);
     expect(text(offer)).toMatch(/status: approved/);
@@ -195,6 +203,28 @@ describe("an assistant at work", () => {
     expect(ask(codex, ["claim", "publish"]).out).toContain("موافقة");
     expect(ask(codex, ["approve", "task-publish", "انشرها"]).code).toBe(0);
     expect(ask(codex, ["claim", "publish"]).code).toBe(0);
+    expect(ask(codex, ["guard", "--base", "HEAD~1", "--head", "HEAD"]).code).toBe(0);
+  });
+  it("keeps an idea for its time, and shows it to whoever works on the project", () => {
+    const at = ["--agent", "codex", "--project", "garden"],
+      id = ask(codex, [
+        "new",
+        "idea",
+        ...at,
+        "--title",
+        "ممر من حجر",
+        "--set",
+        "status=kept",
+        "--set",
+        "when=مرحلة الحلول",
+        "--set",
+        "then=remind",
+        "--set",
+        'source=[{"who":"owner","quote":"خله حجر","date":"2026-06-15"}]',
+      ]).out.split("\n")[0]!;
+    expect(ask(codex, ["context", "--project", "garden", "شيء"]).out).toMatch(/ممر من حجر.*مرحلة الحلول.*ذكّره بها/);
+    expect(ask(codex, ["done", id, "--result", "رُصف الممر"]).code).toBe(0);
+    expect(ask(codex, ["done", id, "--result", "مرة أخرى"]).out).toContain("done");
     expect(ask(codex, ["guard", "--base", "HEAD~1", "--head", "HEAD"]).code).toBe(0);
   });
   it("registers itself first when nobody knows it", () => {
@@ -274,7 +304,7 @@ describe("several at the same moment", () => {
       );
     expect(wrote.map((w) => w.code)).toEqual([0, 0, 0, 0, 0, 0]);
     expect(Number(git(origin, "rev-list", "--count", "main"))).toBe(before + 6);
-    expect(git(origin, "ls-tree", "-r", "--name-only", "main", "projects/garden/ideas/").split("\n")).toHaveLength(6);
+    expect(git(origin, "ls-tree", "-r", "--name-only", "main", "projects/garden/ideas/").split("\n")).toHaveLength(7);
   }, 60_000);
 });
 
@@ -343,7 +373,7 @@ describe("reading and taking away", () => {
     expect(ask(claude, ["find", "الصور"]).out).toContain("درس من الثاني");
     expect(ask(claude, ["show", "task-pots"]).out).toMatch(/يشير إليه:[\s\S]*handoff-/);
     expect(ask(claude, ["rules", "--project", "garden"]).out).toContain("إلزامية  لا تحذف بيانات المستخدم");
-    expect(ask(claude, ["list", "idea", "--project", "garden"]).out.split("\n")).toHaveLength(6);
+    expect(ask(claude, ["list", "idea", "--project", "garden"]).out.split("\n")).toHaveLength(7);
     expect(ask(claude, ["kinds", "decision"]).out).toContain("* status");
     expect(JSON.parse(ask(claude, ["context", "--project", "garden", "--json"]).out)).toMatchObject({ budget: 6000 });
     const offline = ask(claude, ["new", "note", "--project", "garden", "--title", "x"]);

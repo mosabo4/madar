@@ -140,8 +140,10 @@ export async function loadCentral(
   place: Place,
   o: { known?: Central; show?: (c: Central) => void; step?: (done: number, all: number) => void; past?: { sha: string; day: string } } = {},
 ): Promise<Central> {
-  const { full } = place,
-    [repo, branches] = await Promise.all([s.repo(full), s.branches(full)]);
+  const [repo, listed] = await Promise.all([s.repo(place.full), s.branches(place.full)]),
+    // GitHub leads from an old name to the new one, but nothing may be written through an old name for long
+    { full } = repo,
+    branches = full === place.full ? listed : await s.branches(full);
   let branch = branches.find((b) => b.name === place.branch) ?? branches.find((b) => b.name === repo.base);
   if (!branch) throw new ApiError("missing", "المستودع فارغ");
   const texts = new Map(o.known ? [...o.known.files.values()].map((f) => [f.sha, f.text]) : []),
@@ -159,7 +161,7 @@ export async function loadCentral(
       theirs = there && (await configAt(there));
     if (home && there && theirs) [branch, entries, config] = [home, there, theirs];
     const k = o.known;
-    if (k?.whole && !k.past && k.branch === branch.name && k.head === branch.sha && k.repo.canWrite === repo.canWrite)
+    if (k?.whole && !k.past && k.full === full && k.branch === branch.name && k.head === branch.sha && k.repo.canWrite === repo.canWrite)
       return k.branches.length === branches.length && k.branches.every((b, i) => b.sha === branches[i]!.sha && b.name === branches[i]!.name)
         ? k
         : { ...k, repo, branches };

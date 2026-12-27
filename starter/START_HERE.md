@@ -17,6 +17,7 @@ node system/tools/memory.mjs start --agent <اسمك> --project <المشروع>
 1. `projects/<المشروع>/README.md`
 2. القواعد: `profile/rules/`، ثم `knowledge/<المجال>/rules/`، ثم `projects/<المشروع>/rules/`. وقد تجدها مجموعة في ملف `RULES.md` على الفرع `index`.
 3. آخر ملف في `projects/<المشروع>/sessions/`، وما حالته `waiting` في `handoffs/`
-4. ما يخص مهمتك في `decisions/` و`lessons/`
+4. ما قاله صاحب الذاكرة ولم يُنفّذ: الأسئلة التي حالتها `answered` في `questions/`، والأفكار التي حالتها `kept` في `ideas/`
+5. ما يخص مهمتك في `decisions/` و`lessons/`
 
 المشروع الذي فيه `START_HERE.md` خاص به: اقرأه أيضًا.

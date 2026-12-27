@@ -53,7 +53,7 @@ describe("the invented memory of the trial", () => {
     expect(m.troubles).toEqual([]);
     expect([...m.records.values()].flatMap((r) => faultsOf(m.schemas.get(r.type)!, r.data).map((f) => `${r.path}: ${f.text}`))).toEqual([]);
     expect(m.lost).toEqual([]);
-    expect(all(m, "project").map((p) => p.title)).toHaveLength(4);
+    expect(all(m, "project").map((p) => p.title)).toHaveLength(5);
     for (const t of [
       "rule",
       "identity",

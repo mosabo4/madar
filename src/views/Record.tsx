@@ -104,7 +104,7 @@ function Say({ r }: { r: Rec }) {
 const EARLY = new Set(["identity", "resource"]);
 const SKIP: Record<string, string[]> = {
   rule: ["kind", "project"],
-  question: ["interim", "options", "answer", "project"],
+  question: ["interim", "options", "answer", "project", "result"],
   task: ["result", "project", "sensitive", "ok"],
   showcase: ["verdict", "words", "project"],
 };

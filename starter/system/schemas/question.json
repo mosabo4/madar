@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "question",
   "title": "سؤال",
-  "description": "ما سُئل عنه صاحب الذاكرة في المحادثة وبقي بلا جواب. يمضي العمل بالقرار المؤقت حتى يصل الجواب.",
+  "description": "ما سُئل عنه صاحب الذاكرة في المحادثة وبقي بلا جواب. يمضي العمل بالقرار المؤقت حتى يصل الجواب، ثم ينفذه مساعد ويكتب ما فعله.",
   "type": "object",
   "required": ["status"],
   "properties": {
@@ -15,15 +15,17 @@
     "status": {
       "type": "string",
       "title": "الحالة",
-      "enum": ["open", "answered", "dropped"],
+      "enum": ["open", "answered", "done", "dropped"],
       "x-names": {
         "open": "ينتظر جوابك",
-        "answered": "أُجيب",
+        "answered": "أُجيب، ولم يُنفّذ بعد",
+        "done": "أُجيب ونُفّذ",
         "dropped": "لم يعد مطلوبًا"
       },
       "x-tones": {
         "open": "wait",
-        "answered": "good",
+        "answered": "busy",
+        "done": "good",
         "dropped": "off"
       },
       "default": "open"
@@ -66,6 +68,23 @@
     "answered": {
       "type": "string",
       "title": "أُجيب في",
+      "format": "date"
+    },
+    "result": {
+      "type": "string",
+      "title": "ما فُعل به",
+      "description": "يكتبه من نفّذ الجواب: ما تغيّر وأين، أو لماذا لم يلزم شيء.",
+      "format": "long"
+    },
+    "done_by": {
+      "type": "string",
+      "title": "نفّذه",
+      "format": "id",
+      "x-to": ["agent"]
+    },
+    "done_at": {
+      "type": "string",
+      "title": "نُفّذ في",
       "format": "date"
     },
     "code": {

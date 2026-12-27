@@ -39,7 +39,7 @@ function Pile() {
       <div class="act">
         {!why.value && (
           <Btn main href="#/inbox/new">
-            سجّل فكرة
+            سجّل ملاحظة
           </Btn>
         )}
         {list.length > 1 && <Btn href="#/waiting/inbox">رتّبها واحدة واحدة</Btn>}

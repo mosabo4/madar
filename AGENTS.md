@@ -45,6 +45,9 @@ The owner found an earlier version too complicated and asked for the simplest th
 - Only what really waits for the owner is counted and orange. A proposal in an old table waits for nothing: the work went on without it.
 - Assistants ask in the conversation. The site holds what was left unanswered, and never becomes the only place where a question is heard.
 - Nothing has to be saved by hand. What GitHub refuses is said once, with the one thing that helps (`cure` in `src/state/save.ts`).
+- What the owner answers does not wake an assistant. The answer stays in sight (`answersLeft` in `src/core/work.ts`, `#/todo`) until somebody acts on it and says what was done.
+- An idea is kept for its time (`#/ideas`): an assistant carries it out or reminds of it at the stage that it names, and never starts one without a stage.
+- The timeline (`#/timeline`, `src/core/story.ts`) shows only days that were written down, and says so when a beginning is only the oldest trace.
 - A number that cannot be measured is said to be unknown. Nothing is guessed, and a missing value is a gap, never a zero.
 - Before adding anything to a page, take something away or give it a page of its own.
 

@@ -48,7 +48,8 @@ export function Questions({ p, d }: { p: Project; d: Dossier }) {
 
 const HEADS: Head[] = [
   ["open", "تنتظرك"],
-  ["answered", "أجبت عنها"],
+  ["answered", "أجبت عنها، ولم تُنفّذ بعد"],
+  ["done", "نُفّذت"],
   ["unclear", "حالتها غير واضحة"],
   ["shut", "مغلقة"],
   ["dropped", "لم تعد مطلوبة", true],

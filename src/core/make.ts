@@ -1,4 +1,4 @@
-import { changeFront, trim, writeFront, type Data } from "./front";
+import { changeFront, readFront, trim, writeFront, type Data } from "./front";
 import { folderOf, str, strings, type Memory, type Rec } from "./memory";
 import { bodyField, faultsOf, type Fault, type Schema } from "./schema";
 
@@ -111,6 +111,7 @@ export function draft(m: Memory, type: string, values: Data, w: MakeWith): Draft
     place = placeFor(m, s, spot),
     path = inFolder ? `${place}/${name}/${s["x-file"]}` : `${place}/${type === "session" ? `${w.today}-` : ""}${name}.md`;
   const defaults: Data = {};
+  if (type === "project" && (values.status ?? "active") === "active") defaults.started = w.today;
   for (const [k, f] of Object.entries(s.properties ?? {})) if (f.default !== undefined) defaults[k] = f.default;
   const words = main ? str(values[main]) : "",
     area = spot.domain && !spot.project && s["x-place"] !== "root" ? undefined : spot.domain,
@@ -163,6 +164,13 @@ export function edited(s: Schema | undefined, src: string, values: Data, today: 
     { ...change } = values,
     words = main && main in change ? str(change[main]) : undefined;
   if (main) delete change[main];
+  if (s?.$id === "project") {
+    const had = readFront(src)?.data ?? {};
+    // the day on which a project begins or ends is known only now
+    if (change.status === "active" && had.status === "idea" && !had.started && !change.started) change.started = today;
+    if (change.status === "done" && had.status !== "done" && !change.ended) change.ended = today;
+    if (change.status && change.status !== "done" && had.ended && !("ended" in change)) change.ended = "";
+  }
   return changeFront(src, { ...change, updated: today }, words);
 }
 /** An answer, a decision or an approval of the owner is worth something only when it says that it was the owner's. */
@@ -188,8 +196,12 @@ export const answered = (r: Rec, text: string, today: string, words: string, whe
   status: "answered",
   answer: text,
   answered: today,
+  // another answer has to be acted on again
+  ...(r.status === "done" ? { result: "", done_by: "", done_at: "" } : {}),
   ...byOwner(r, today, words.trim() || undefined, where),
 });
+/** What an assistant made of an answer. The answer itself stays as the owner gave it. */
+export const carried = (agent: string, result: string, today: string): Data => ({ status: "done", result, done_by: agent, done_at: today });
 /** A yes or a no to work that may only begin once the owner agrees. */
 export const permitted = (r: Rec, yes: boolean, today: string, words: string, where: string): Data => ({
   ok: yes ? "given" : "refused",

@@ -123,6 +123,7 @@ export function Acts({ r, next, later, undone }: Turn) {
   if (why.value) return <Locked />;
   if (r.type === "question") return <Answer key={r.status} {...turn} />;
   if (r.type === "task") return <Task key={r.status} {...turn} />;
+  if (r.type === "idea" && r.status !== "new") return <Idea r={r} />;
   if (r.type === "inbox")
     return r.status === "sorted" ? null : (
       <div class="act">
@@ -152,6 +153,29 @@ function Sure({ r, later, s, ...turn }: Turn & { s: Schema | undefined }) {
   );
 }
 
+/** An idea waits for its time. When it has come it turns into a project or into a task, and the idea says what became of it. */
+function Idea({ r }: Turn) {
+  const set = (status: string, word: string) => {
+      const undo = decide(r.id, status);
+      say(word, "good", { label: "تراجع", run: undo });
+    },
+    p = r.project && slugFor(r.project);
+  return (
+    <div class="act">
+      {["kept", "approved"].includes(r.status) ? (
+        <>
+          <Btn main href={toForm(p ? "task" : "project", { from: r.id, ...(p ? { p } : {}) })}>
+            {p ? "اطلب تنفيذها الآن" : "ابدأ المشروع"}
+          </Btn>
+          {p && <Btn onClick={() => set("done", "نُفّذت")}>نُفّذت</Btn>}
+          <Btn onClick={() => set("rejected", "تركتها")}>لم أعد أريدها</Btn>
+        </>
+      ) : (
+        <Btn onClick={() => set("kept", "عادت إلى أفكارك")}>أعدها إلى أفكاري</Btn>
+      )}
+    </div>
+  );
+}
 /** Yes or no to a rule, a decision, an exception or an idea, and what may follow later. */
 function Verdict({ r, next, later, undone, s }: Turn & { s: Schema }) {
   const { it, t } = form(isHer(s)),
@@ -204,7 +228,8 @@ const slugOfRec = (r: Rec) => (r.project ? slugFor(r.project) : "");
 function Answer({ r, next, later, undone }: Turn) {
   const now = str(r.data.interim),
     options = strings(r.data.options),
-    had = r.status === "answered" ? str(r.data.answer) : "",
+    had = ["answered", "done"].includes(r.status) ? str(r.data.answer) : "",
+    made = r.status === "done" ? str(r.data.result) : "",
     [open, setOpen] = useState(!now && !options.length && r.status === "open"),
     tell = (words: string, accept = false) => {
       const undo = answer(r.id, words, accept);
@@ -222,6 +247,11 @@ function Answer({ r, next, later, undone }: Turn) {
         <p class="yours" dir="auto">
           <span>جوابك: </span>
           <Live text={had} project="" />
+        </p>
+      )}
+      {made && !open && (
+        <p class="say" dir={dirOf(made)}>
+          ما فُعل به: <Live text={made} project="" />
         </p>
       )}
       {open ? (

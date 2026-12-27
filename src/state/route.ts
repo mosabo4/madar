@@ -40,6 +40,11 @@ export type Route =
   | { page: "form"; type: string; q: Query }
   | { page: "waiting"; part: string }
   | { page: "inbox"; part: string; q: Query }
+  /** ideas that are kept for later, and the way of the projects through time */
+  | { page: "ideas"; part: string; q: Query }
+  | { page: "timeline"; id: string }
+  /** what the owner said and nobody has acted on yet */
+  | { page: "todo" }
   | { page: "context"; q: Query }
   | { page: "time"; part: string; q: Query }
   | { page: "review"; part: string }
@@ -90,7 +95,9 @@ export function read(hash: string): Route {
   if (page === "l" && id) return { page: "list", type: id, q };
   if (page === "form") return { page, type: id, q };
   if (page === "waiting" || page === "review") return { page, part: id };
-  if (page === "inbox" || page === "time") return { page, part: id, q };
+  if (page === "timeline") return { page, id };
+  if (page === "todo") return { page };
+  if (page === "inbox" || page === "ideas" || page === "time") return { page, part: id, q };
   if (page === "settings") return { page, part: id, id: part, q };
   if (page === "new") return { page, part: id };
   return { page: "lost" };
@@ -108,6 +115,8 @@ export const toForm = (type = "", q: Query = {}): string => `#/form${type ? `/${
 export const toContext = (q: Query = {}): string => `#/context${ask(q)}`;
 export const toWaiting = (group = ""): string => `#/waiting${group ? `/${group}` : ""}`;
 export const toTime = (part = "", q: Query = {}): string => `#/time${part ? `/${enc(part)}` : ""}${ask(q)}`;
+export const toIdeas = (part = "", q: Query = {}): string => `#/ideas${part ? `/${part}` : ""}${ask(q)}`;
+export const toTimeline = (id = ""): string => `#/timeline${id ? `/${enc(id)}` : ""}`;
 export const toSearch = (q = "", id = ""): string => `#/search${ask({ in: id, q })}`;
 
 /** The page above, for an address that was opened by itself. */
@@ -124,9 +133,12 @@ function above(r: Route): string {
   if (r.page === "new") return inOne.peek() ? "#/galaxy" : r.part ? "#/new" : "#/settings/projects";
   if ((r.page === "search" || r.page === "context") && (r.q.in || r.q.p)) return toProject((r.q.in || r.q.p)!);
   if (r.page === "area") return "#/brain";
+  if (r.page === "timeline") return r.id ? toTimeline() : "#/galaxy";
+  if (r.page === "todo") return "#/network";
+  if (r.page === "ideas" && r.q.p) return toProject(r.q.p);
   if (r.page === "record") return r.part ? toRecord(r.id) : home(r.id);
   if (r.page === "list" || r.page === "form") return r.q.p ? toProject(r.q.p) : r.q.d ? toArea(r.q.d) : "#/";
-  if ((r.page === "waiting" || r.page === "inbox" || r.page === "time" || r.page === "review") && r.part)
+  if ((r.page === "waiting" || r.page === "inbox" || r.page === "ideas" || r.page === "time" || r.page === "review") && r.part)
     return r.page === "time" ? toTime() : `#/${r.page}`;
   return "#/";
 }

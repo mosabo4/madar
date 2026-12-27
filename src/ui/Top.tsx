@@ -20,6 +20,7 @@ export function nameOf(address: string): string {
   if (r.page === "new") return "أضف مشروعًا";
   if (r.page === "area" || r.page === "record") return clip(inLine(m, recordOf(r.id)?.title ?? "رجوع"), 34);
   if (r.page === "list") return m.schemas.has(r.type) ? pluralOf(m.schemas.get(r.type)) : "رجوع";
+  if (r.page === "timeline") return r.id ? (projectOf(r.id)?.name ?? "الخط الزمني") : "الخط الزمني";
   if (r.page === "form") return r.type && m.schemas.has(r.type) ? `أضف ${objOf(titleOf(m.schemas.get(r.type)))}` : "أضف";
   if (r.page !== "project") return NAMES[r.page] ?? "رجوع";
   if (!r.part) return projectOf(r.id)?.name ?? "المشروع";
@@ -36,6 +37,8 @@ const NAMES: Partial<Record<Route["page"], string>> = {
   network: "الشبكة",
   waiting: "ما ينتظرك",
   inbox: "الوارد",
+  ideas: "أفكارك",
+  todo: "قلته ولم يُنفّذ بعد",
   context: "جهّز محادثة",
   time: "ما الجديد",
   review: "مراجعة الذاكرة",

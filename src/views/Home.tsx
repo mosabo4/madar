@@ -2,7 +2,8 @@ import { useState } from "preact/hooks";
 import { all } from "../core/memory";
 import { central, isOn, lost, memory, place, reading } from "../state/central";
 import { why } from "../state/records";
-import { toWaiting } from "../state/route";
+import { ideasKept } from "../core/work";
+import { toIdeas, toWaiting } from "../state/route";
 import { door } from "../state/space";
 import { files, leaveSample, lookAgain, offer, projects, refresh, sample } from "../state/store";
 import { allSeen, waitsCount } from "../state/waits";
@@ -35,6 +36,7 @@ const lookAt = (k: string) => {
 function Doors({ first, solo }: { first: boolean; solo?: boolean }) {
   const m = memory.value,
     n = waitsCount.value,
+    kept = ideasKept(m).length,
     open = projects.value.filter((p) => !p.done).length,
     areas = all(m, "domain").filter((d) => !d.data.hide).length,
     agents = all(m, "agent").filter((a) => a.status !== "retired").length,
@@ -47,10 +49,11 @@ function Doors({ first, solo }: { first: boolean; solo?: boolean }) {
     <Names title="من أين تبدأ؟" name="" first={first} list={doors.filter((x): x is NameLine => !!x)} onLook={lookAt}>
       <div class="act">
         {isOn("inbox") && !why.value && (
-          <Btn main href="#/inbox/new">
+          <Btn main href={toIdeas("new")}>
             سجّل فكرة
           </Btn>
         )}
+        {isOn("inbox") && kept > 0 && <Btn href={toIdeas()}>{`أفكارك، ${kept}`}</Btn>}
         {n > 0 && allSeen.value && <Btn class="hot" href={toWaiting()}>{`${count(n, N.thing)} ${waits(n)}`}</Btn>}
       </div>
       <Trial {...(solo ? { solo } : {})} />
