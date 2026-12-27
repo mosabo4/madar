@@ -182,6 +182,38 @@ walk("الخط الزمني: من الشغالة إلى المنتهية، وت�
   await becomes(g, file, /status: done[\s\S]*/);
   ok(/^started: 2026-01-05$/m.test(read(g, file)) && /^ended: \d{4}-/m.test(read(g, file)), read(g, file));
 });
+walk("كثافة العمل: يُقال متى كثر، ويُعدّ كل يوم", async (open) => {
+  const g = await central(),
+    t = await open(g);
+  await t.go("#/timeline");
+  await t.says(/يومي[\s\S]*أكثر العمل بين/);
+  ok((await t.p.locator(".track svg path").count()) >= 4, "a thread is not drawn");
+  await t.tap(/^يومي/);
+  await t.says(/أكثر العمل بين[\s\S]*17 تعديلًا على الكود/);
+  ok((await t.p.locator(".alone .track").boundingBox()).width > 250, "the thread of the project has no room");
+});
+walk("حسابان في أداة واحدة: لكل حساب سجله ورسالته", async (open) => {
+  const g = await central(),
+    t = await open(g),
+    file = "agents/claude-2/README.md";
+  await t.go("#/r/agent-claude");
+  await t.tap("عندي حساب آخر فيه");
+  await t.p.getByLabel("الحساب الذي تستعمله الآن").fill("Claude الشخصي");
+  await t.p.getByLabel("الحساب الآخر").fill("Claude الشخصي");
+  ok(await t.p.getByRole("button", { name: "سجّل الحساب" }).isDisabled(), "both may have one name");
+  await t.p.getByLabel("الحساب الآخر").fill("Claude العمل");
+  await t.tap("سجّل الحساب");
+  await t.title("عرّف Claude العمل بالذاكرة");
+  await t.says(/أنت الحساب «Claude العمل»، ومعرّفك فيها agent-claude-2[\s\S]*--agent claude-2 --sure/);
+  await t.tap("رسالة Claude الشخصي");
+  await t.says(/--agent claude --sure/);
+  ok(/twin: agent-claude/.test(read(g, file)), read(g, file));
+  await leave(t);
+  await becomes(g, "agents/claude/README.md", /title: Claude الشخصي/);
+  await t.go("#/network");
+  await t.says(/Claude الشخصي/);
+  await t.says(/Claude العمل/);
+});
 walk("ما قيل ولم يُنفّذ: يظهر جوابه، ومعه طلب التنفيذ", async (open) => {
   const g = await central(),
     t = await open(g);
@@ -782,6 +814,7 @@ const YAWMI = "#/p/yawmi",
       "agent-gemini",
     ].map((x) => `#/r/${x}`),
     "#/r/agent-claude/connect",
+    "#/r/agent-claude/account",
     "#/r/rule-latin-digits/edit",
     "#/r/rule-latin-digits/history",
     "#/r/rule-latin-digits/link",

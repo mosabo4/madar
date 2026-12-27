@@ -288,13 +288,23 @@ export const brightness = (t) =>
       x = document.createElement("canvas");
     x.width = 64;
     x.height = 40;
-    const y = x.getContext("2d");
-    return new Promise((r) =>
-      requestAnimationFrame(() => {
+    const y = x.getContext("2d", { willReadFrequently: true });
+    // between two pictures the canvas is empty for a moment, so several moments are looked at and the brightest counts
+    return new Promise((r) => {
+      let best = 0,
+        left = 12;
+      const look = () => {
+        y.clearRect(0, 0, 64, 40);
         y.drawImage(c, 0, 0, 64, 40);
-        r(y.getImageData(0, 0, 64, 40).data.reduce((a, v, i) => a + (i % 4 < 3 && v > 60 ? 1 : 0), 0));
-      }),
-    );
+        best = Math.max(
+          best,
+          y.getImageData(0, 0, 64, 40).data.reduce((a, v, i) => a + (i % 4 < 3 && v > 60 ? 1 : 0), 0),
+        );
+        if (--left && best <= 20) requestAnimationFrame(look);
+        else r(best);
+      };
+      requestAnimationFrame(look);
+    });
   });
 /** Takes the walks that were asked for: three at a time, each with its own browser storage and its own GitHub. */
 export async function run() {

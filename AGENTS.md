@@ -48,6 +48,8 @@ The owner found an earlier version too complicated and asked for the simplest th
 - What the owner answers does not wake an assistant. The answer stays in sight (`answersLeft` in `src/core/work.ts`, `#/todo`) until somebody acts on it and says what was done.
 - An idea is kept for its time (`#/ideas`): an assistant carries it out or reminds of it at the stage that it names, and never starts one without a stage.
 - The timeline (`#/timeline`, `src/core/story.ts`) shows only days that were written down, and says so when a beginning is only the oldest trace.
+- How wide a thread is counts traces of work, records and changes to the code, and never hours. The tool counts the code (`end --code`, `work`) into `projects/<name>/activity.json`: days and numbers, no word of the code.
+- Two accounts of one tool are two assistants (`twin`). They sign alike, so only the `Agent:` line tells them apart, and an account that is not known is asked for (`surely` in `tool/cli.ts`).
 - A number that cannot be measured is said to be unknown. Nothing is guessed, and a missing value is a gap, never a zero.
 - Before adding anything to a page, take something away or give it a page of its own.
 

@@ -24,28 +24,23 @@
   padding: 18px 0 14px;
 }
 .track {
+  display: block;
   position: relative;
-  height: 40px;
-  margin-inline: 7px;
+  height: 44px;
+  margin: 6px 7px 0;
 }
 .track i {
   position: absolute;
   top: 50%;
   border-radius: 50%;
 }
-.track .way {
-  height: 2px;
-  margin-top: -1px;
-  border-radius: 2px;
-  background: linear-gradient(to left, color-mix(in srgb, var(--tint) 35%, transparent), var(--tint));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--tint) 55%, transparent);
-}
-.track .dot {
-  width: var(--s);
-  height: var(--s);
-  margin: calc(var(--s) / -2);
-  background: var(--tint);
-  box-shadow: 0 0 10px var(--tint);
+.track svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--tint) 60%, transparent));
 }
 .track .from,
 .track .to {
@@ -67,8 +62,8 @@
   background: var(--tint);
   box-shadow: none;
 }
-.track.paused .way {
-  opacity: 0.55;
+.track.paused svg {
+  opacity: 0.6;
 }
 .track.paused .to {
   background: var(--ground);
@@ -78,9 +73,18 @@
 .track.active .to {
   animation: glow 3.4s ease-in-out infinite;
 }
-.threads a:hover .way,
-.threads a:focus-visible .way {
-  box-shadow: 0 0 22px 2px var(--tint);
+.threads a:hover svg,
+.threads a:focus-visible svg {
+  filter: drop-shadow(0 0 16px var(--tint));
+}
+.threads .rush {
+  color: var(--ink);
+}
+.alone .scale {
+  margin-top: 40px;
+}
+.alone .track {
+  margin-top: 20px;
 }
 @keyframes glow {
   50% {
@@ -112,10 +116,10 @@
 .story > li::before {
   content: "";
   position: absolute;
-  inset-inline-start: -32px;
-  top: 12px;
-  width: 10px;
-  height: 10px;
+  inset-inline-start: calc(-27px - var(--s, 10px) / 2);
+  top: calc(17px - var(--s, 10px) / 2);
+  width: var(--s, 10px);
+  height: var(--s, 10px);
   border-radius: 50%;
   background: var(--tint);
   box-shadow: 0 0 10px var(--tint);

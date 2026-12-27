@@ -173,6 +173,7 @@ export async function loadCentral(
       (e) =>
         e.path === MARKER ||
         (e.path.startsWith(SCHEMAS) && e.path.endsWith(".json")) ||
+        (/^projects\/[^/]+\/activity\.json$/.test(e.path) && e.size <= LONG) ||
         (has(e) && /^(projects|knowledge|agents)\/[^/]+\/README\.md$/i.test(e.path)),
     );
   const at = new Map(entries.map((e) => [e.path, e])),

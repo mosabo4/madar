@@ -1,6 +1,7 @@
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { agentsNow, whoDid, type Act } from "../src/core/agents";
+import { agentsNow, twinsOf, whoDid, type Act } from "../src/core/agents";
 import { FORMAT, MARKER, SCHEMAS, readConfig, type Config } from "../src/core/config";
 import { contextFor } from "../src/core/context";
 import { find } from "../src/core/find";
@@ -11,6 +12,7 @@ import { answered, carried, draft, edited, permitted, ruled, slugOf } from "../s
 import { all, buildMemory, folderOf, inProject, lookup, reach, str, strings, type File, type Memory, type Rec } from "../src/core/memory";
 import { clashesOf, kindOf, levelOf, rulesFor } from "../src/core/rules";
 import { bodyField, faultsOf, nameOf, pluralOf, readSchemas, titleOf } from "../src/core/schema";
+import { ACTIVITY, readActivity, writeActivity } from "../src/core/story";
 import { answersLeft, claim, moment, notesLeft, openQuestions, queue, refused, settle, waitingHandoffs, type No } from "../src/core/work";
 import { Refused, Repo, type Put } from "./git";
 
@@ -54,6 +56,7 @@ const HELP = `ذاكرة مشتركة: أداة واحدة للقراءة وال
   guard    [--base ..] [--head ..]   هل بقي كل وكيل داخل صلاحياته
   stats                       أعداد من السجلات والتعديلات الفعلية
   index    [--out <مجلد>]      فهارس مولّدة لمن لا يستطيع تشغيل الأداة، على الفرع index أو في مجلد
+  work     --project <مشروع> --code <مجلد>   عدّ أيام العمل على كود المشروع، لخطه الزمني
   export   --out <ملف.json>    الذاكرة كاملة في ملف واحد
   hook                        يفحص تعديلاتك قبل كل push
   migrate                     ينقل ذاكرة قديمة إلى الصيغة الحالية
@@ -67,7 +70,7 @@ interface Args {
 }
 export function parseArgs(argv: string[]): Args {
   const out: Args = { _: [] },
-    flags = new Set(["local", "json", "help", "all", "quiet"]);
+    flags = new Set(["local", "json", "help", "all", "quiet", "sure"]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (!a.startsWith("--")) {
@@ -127,6 +130,25 @@ function agentId(d: Desk, m: Memory, must = true): string {
       `لا يوجد وكيل مسجل باسم ${w}. سجّل نفسك أولًا:\n  node system/tools/memory.mjs new agent --slug ${slugOf(w) || "my-agent"} --title "${w}" --set tool="..." --set connects=git --agent ${slugOf(w) || "my-agent"}`,
     );
   return r.id;
+}
+/** With two accounts of one tool nobody can tell from outside which one is speaking. It is asked once, and never guessed. */
+function surely(d: Desk, m: Memory, id: string): string {
+  const mine = twinsOf(m, id)
+    .filter((r) => r.status === "registered")
+    .sort((a, b) => str(a.data.twin).localeCompare(str(b.data.twin)));
+  if (mine.length < 2 || d.a.sure === true) return id;
+  const env = d.env.MEMORY_AGENT && lookup(m, d.env.MEMORY_AGENT, "agent");
+  if (env && mine.some((r) => r.id === env.id)) return env.id;
+  if (d.repo.config("memory.account") === id) return id;
+  const slug = (r: Rec) => folderOf(r.path).split("/").at(-1);
+  throw new Refused(
+    [
+      `لصاحب الذاكرة ${mine.length} من الحسابات في هذه الأداة، ولكل حساب سجل:`,
+      ...mine.map((r) => `- ${r.title}: --agent ${slug(r)}`),
+      "إذا كانت تعليمات حسابك أو رسالته تقول أيها أنت، فأعد الأمر بالاسم الصحيح ومعه --sure.",
+      "إذا لم تعرف فاسأله: «من أي حساب أعمل الآن؟». لا تخمّن.",
+    ].join("\n"),
+  );
 }
 const sessionId = (d: Desk) => one(d.a, "session") || d.env.MEMORY_SESSION || d.repo.config("memory.session");
 /** The names a change is signed with, when the machine has none of its own. */
@@ -239,6 +261,36 @@ const asking = (q: Rec): string =>
     .filter(Boolean)
     .join("\n");
 /** What the owner said and nobody has acted on: answers in records, and the older notes with answers to the lines of tables. */
+/** Counts the changes to the code of a project by day, for its timeline. Only numbers reach the memory, and no word of the code. */
+function counted(d: Desk): string {
+  const at = resolve(d.cwd, one(d.a, "code")),
+    git = (...a: string[]) => {
+      const r = spawnSync("git", ["-C", at, ...a], { encoding: "utf8", maxBuffer: 1 << 28 });
+      return r.status === 0 ? r.stdout.trim() : "";
+    },
+    top = git("rev-parse", "--show-toplevel");
+  if (!top) throw new Refused(`لا يوجد مستودع Git في ${at}`);
+  const days: Record<string, number> = {};
+  for (const x of git("log", "--no-merges", "--format=%ad", "--date=short").split("\n")) if (x) days[x] = (days[x] ?? 0) + 1;
+  const name = (git("remote", "get-url", "origin") || top)
+    .replace(/\.git$/, "")
+    .split(/[/:]/)
+    .at(-1)!;
+  let same = false;
+  const saved = write(d, (m, files) => {
+    const session = sessionId(d) ? lookup(m, sessionId(d), "session") : undefined,
+      project = target(d, m).project ?? m.records.get(session?.project ?? "");
+    if (!project) throw new Refused("لأي مشروع هذا الكود؟ --project <المشروع>");
+    const path = `${folderOf(project.path)}/${ACTIVITY}`,
+      src = files.find((f) => f.path === path)?.text,
+      text = writeActivity(readActivity(src), name, days);
+    same = text === src;
+    if (same) return undefined;
+    const agent = agentId(d, m);
+    return { message: signed(`أيام العمل على ${name}`, agent, sessionId(d)), files: { [path]: text }, agent };
+  });
+  return `أيام العمل المعدودة في ${name}: ${Object.keys(days).length}\n${same ? "لا جديد فيها." : saved}`;
+}
 function said(m: Memory, project = "", most = 20): string {
   const list = answersLeft(m, project),
     notes = notesLeft(m, project),
@@ -342,7 +394,7 @@ export function problems(files: File[], names?: ReadonlySet<string>): { bad: str
   if (configOf(files).format > FORMAT)
     bad.push(`${MARKER}: الصيغة ${configOf(files).format} أحدث من هذه الأداة (${FORMAT}). حدّث system/tools`);
   for (const f of files)
-    if (f.path.endsWith(".json") && (f.path.startsWith("system/") || /tokens\.json$/.test(f.path)))
+    if (f.path.endsWith(".json") && (f.path.startsWith("system/") || /(?:tokens|activity)\.json$/.test(f.path)))
       try {
         JSON.parse(f.text);
       } catch (e) {
@@ -513,7 +565,7 @@ const COMMANDS: Record<string, (d: Desk) => number> = {
     const now = d.a.local === true ? undefined : d.repo.newest(line(d)),
       files = now ? d.repo.files(now.sha) : d.repo.working(),
       m = memoryOf(files),
-      agent = agentId(d, m),
+      agent = surely(d, m, agentId(d, m)),
       c = context(d, m, files, now?.sha),
       { project } = target(d, m),
       about = d.a._.slice(1).join(" ") || (one(d.a, "task") ? (lookup(m, one(d.a, "task"), "task")?.title ?? "") : "") || "جلسة عمل";
@@ -544,6 +596,7 @@ const COMMANDS: Record<string, (d: Desk) => number> = {
       agent,
     }));
     d.repo.config("memory.agent", agent);
+    if (twinsOf(m, agent).length > 1) d.repo.config("memory.account", agent);
     d.repo.config("memory.session", made.id);
     const wait = waitingHandoffs(m, agent).filter((h) => !project || h.project === project.id),
       next = queue(m, d.moment, agent, project?.id).slice(0, 8);
@@ -566,6 +619,11 @@ const COMMANDS: Record<string, (d: Desk) => number> = {
         `\nأسئلة تنتظر جوابه، ${asks.length}. ما يخص مهمتك منها فاسأله عنه في المحادثة، سؤالًا واحدًا في المرة:\n${asks.slice(0, 3).map(asking).join("\n")}\nإذا أجاب: ${TOOL} answer <السؤال> "كلامه كما قاله"`,
       );
     d.out(`\nفي النهاية: ${TOOL} end --did "..." --left "..." --next "..."`);
+    return 0;
+  },
+  work(d) {
+    if (!one(d.a, "code")) throw new Refused("أين كود المشروع؟ --code <مجلد المستودع>");
+    d.out(counted(d));
     return 0;
   },
   end(d) {
@@ -614,6 +672,7 @@ const COMMANDS: Record<string, (d: Desk) => number> = {
         agent,
       };
     });
+    if (one(d.a, "code")) d.out(counted(d));
     if (d.repo.config("memory.session") === id) d.repo.config("memory.session", "");
     d.out(`أُغلقت الجلسة ${id}\n${saved}`);
     if (left.length === 0 && still.length)

@@ -11,6 +11,7 @@ node system/tools/memory.mjs start --agent <اسمك> --project <المشروع>
 يفتح لك جلسة، ويعطيك ما يخص المهمة فقط: نبذة المشروع، والتعليمات، والهوية، والقرارات، وما يجب تجنبه، وآخر ما وصل إليه العمل. ثم يذكر ما ينتظرك من تسليمات ومهام.
 
 - لم تُسجَّل بعد؟ سجّل نفسك: `node system/tools/memory.mjs new agent --slug my-name --title "My Name" --set tool="..." --set connects=git --agent my-name`
+- قال لك `start` إن لصاحب الذاكرة أكثر من حساب في أداتك؟ لا تخمّن. اسأله من أي حساب تعمل، ثم أعد الأمر باسم الحساب ومعه `--sure`.
 - لا تستطيع تشغيل الأوامر؟ اتبع القراءة المكتوبة في [START_HERE.md](START_HERE.md)، واكتب الملفات كما يصف [system/PROTOCOL.md](system/PROTOCOL.md).
 
 ## أثناء العمل
@@ -29,6 +30,8 @@ node system/tools/memory.mjs start --agent <اسمك> --project <المشروع>
 ```bash
 node system/tools/memory.mjs end --did "..." --left "..." --next "..." --applied rule-...
 ```
+
+عملت على كود المشروع؟ أضف `--code <مجلد المستودع>`، فتُعدّ أيام العمل عليه لخطه الزمني. تصل الأعداد وحدها.
 
 يذكر لك هذا الأمر أهم ما ينتظر جوابه. اختم به ردك عليه في سطر واحد، ولا تتركه يكتشفه في الموقع وحده.
 

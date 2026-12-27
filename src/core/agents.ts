@@ -15,6 +15,16 @@ export interface Act {
   /** files it changed, when that was asked for */ files?: string[];
 }
 const trailer = (body: string, name: string) => new RegExp(`^${name}:[ \\t]*(.+)$`, "im").exec(body)?.[1]?.trim() ?? "";
+/** The accounts of one tool: the owner may have several, and each is an assistant of its own. */
+export function twinsOf(m: Memory, id: string): Rec[] {
+  const root = str(m.records.get(id)?.data.twin) || id;
+  return all(m, "agent").filter((r) => r.id === root || str(r.data.twin) === root);
+}
+/** What only names the tool proves an account while it is the only one. After a second one joined, such a change belongs to nobody known. */
+function only(m: Memory, id: string, day: string): string {
+  const root = str(m.records.get(id)?.data.twin) || id;
+  return twinsOf(m, id).some((r) => r.id !== root && r.created.slice(0, 10) <= day.slice(0, 10)) ? "" : root;
+}
 /** Who made a change: an agent by its line in the message or by its known signature, else the owner by the account, else nobody known. */
 export function whoDid(m: Memory, a: Act, owners: string[]): string {
   const said = trailer(a.body, "Agent");
@@ -23,7 +33,8 @@ export function whoDid(m: Memory, a: Act, owners: string[]): string {
     if (m.records.get(id)?.type === "agent") return id;
   }
   const words = `${a.title}\n${a.body}`.toLowerCase();
-  for (const g of all(m, "agent")) if (strings(g.data.signs).some((s) => s && words.includes(s.toLowerCase()))) return g.id;
+  for (const g of all(m, "agent"))
+    if (strings(g.data.signs).some((s) => s && words.includes(s.toLowerCase()))) return only(m, g.id, a.date);
   const names = [a.author, a.login ?? ""].map((n) => n.toLowerCase().trim()).filter(Boolean);
   for (const g of all(m, "agent")) if (strings(g.data.names).some((n) => names.includes(n.toLowerCase()))) return g.id;
   return owners.some((o) => names.includes(o.toLowerCase())) ? "owner" : "";

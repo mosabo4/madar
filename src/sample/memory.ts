@@ -1430,6 +1430,37 @@ export function memoryOf(starter: Record<string, string>): Made {
     under = (root: string, m: Made) => Object.fromEntries(Object.entries(m.docs).map(([p, t]) => [`${root}/${p}`, t]));
   Object.assign(docs, under(M, marsa));
   for (const [r, text] of Object.entries(recipes)) docs[`${D}/recipes/${r}.md`] = text;
+  // how the work on the code went, day by day
+  const code = (slug: string, repo: string, days: [back: number, n: number][]) => {
+    docs[`projects/${slug}/activity.json`] =
+      `${JSON.stringify({ repos: { [repo]: Object.fromEntries(days.map(([d, n]) => [`{${d}}`, n])) } }, null, 2)}\n`;
+  };
+  code("yawmi", "yawmi-app", [
+    [52, 3],
+    [49, 2],
+    [41, 1],
+    [37, 6],
+    [30, 2],
+    [21, 9],
+    [20, 14],
+    [19, 17],
+    [18, 12],
+    [17, 8],
+    [12, 2],
+    [6, 5],
+    [2, 4],
+    [1, 3],
+  ]);
+  code("maktaba", "book-shelf", [
+    [118, 6],
+    [117, 11],
+    [116, 13],
+    [115, 7],
+    [101, 2],
+    [84, 3],
+    [70, 4],
+    [67, 2],
+  ]);
   docs["system/memory.json"] =
     `${JSON.stringify({ ...JSON.parse(starter["system/memory.json"] ?? "{}"), name: "ذاكرة تجريبية", owners: [ME] }, null, 2)}\n`;
   docs[`${LOOKS}/yawmi/tokens.json`] = tokens(

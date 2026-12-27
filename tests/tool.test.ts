@@ -227,6 +227,49 @@ describe("an assistant at work", () => {
     expect(ask(codex, ["done", id, "--result", "مرة أخرى"]).out).toContain("done");
     expect(ask(codex, ["guard", "--base", "HEAD~1", "--head", "HEAD"]).code).toBe(0);
   });
+  it("counts the days of work on the code of a project, and takes nothing else of it", () => {
+    const code = join(box, "garden-app");
+    execFileSync("git", ["init", "--quiet", code]);
+    for (const day of ["2026-05-01", "2026-05-01", "2026-05-03"])
+      execFileSync("git", ["-c", "user.name=x", "-c", "user.email=x@x", "commit", "--quiet", "--allow-empty", "-m", "سر الكود"], {
+        cwd: code,
+        env: { ...process.env, GIT_AUTHOR_DATE: `${day}T10:00:00Z`, GIT_COMMITTER_DATE: `${day}T10:00:00Z` },
+      });
+    const at = ["work", "--agent", "codex", "--project", "garden", "--code", code];
+    expect(ask(codex, at).out).toContain("garden-app: 2");
+    const kept = git(origin, "show", "main:projects/garden/activity.json");
+    expect(JSON.parse(kept)).toEqual({ repos: { "garden-app": { "2026-05-01": 2, "2026-05-03": 1 } } });
+    expect(ask(codex, at).out).toContain("لا جديد فيها");
+    expect(ask(codex, ["work", "--agent", "codex", "--project", "garden"]).out).toContain("--code");
+  });
+  it("asks which of two accounts is speaking, and never guesses", () => {
+    ask(codex, [
+      "new",
+      "agent",
+      "--slug",
+      "codex-2",
+      "--title",
+      "Codex العمل",
+      "--set",
+      "tool=Codex",
+      "--set",
+      "connects=git",
+      "--set",
+      "twin=agent-codex",
+      "--agent",
+      "codex-2",
+    ]);
+    const start = (...more: string[]) => ask(codex, ["start", "--project", "garden", "شيء", ...more]);
+    const no = start("--agent", "codex");
+    expect(no.code).not.toBe(0);
+    expect(no.out).toMatch(/--agent codex\n[\s\S]*Codex العمل: --agent codex-2[\s\S]*فاسأله/);
+    expect(start("--agent", "codex-2", "--sure").code).toBe(0);
+    expect(git(origin, "log", "-1", "--format=%b", "main")).toContain("Agent: agent-codex-2");
+    // once said, this folder knows it
+    ask(codex, ["end", "--did", "شيء"]);
+    expect(start("--agent", "codex-2").code).toBe(0);
+    ask(codex, ["end", "--did", "شيء"]);
+  });
   it("registers itself first when nobody knows it", () => {
     const dir = desk("newcomer");
     expect(ask(dir, ["claim", "race", "--agent", "newcomer"]).out).toContain("سجّل نفسك");
@@ -418,7 +461,7 @@ describe("reading and taking away", () => {
     expect(git(origin, "ls-tree", "--name-only", "index").split("\n").sort()).toEqual(["INDEX.md", "RULES.md", "index.json"]);
     // what was seen once is not looked at again, and not forgotten either
     expect(ask(codex, ["index"])).toMatchObject({ code: 0 });
-    ask(codex, ["start", "--agent", "codex", "--project", "garden", "فهرسة"]);
+    ask(codex, ["start", "--agent", "codex", "--sure", "--project", "garden", "فهرسة"]);
     expect(ask(codex, ["end", "--did", "لا شيء"]).out).not.toContain("خرجت عن الصلاحيات");
     expect(lists().made_from).toBe(git(origin, "rev-parse", "main"));
     expect(lists().breaches.filter((b) => b.title === "تعديل الإعدادات")).toEqual([

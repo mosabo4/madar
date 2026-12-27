@@ -1,7 +1,7 @@
-import { useState } from "preact/hooks";
-import { all, str, type Rec } from "../core/memory";
+import { useId, useState } from "preact/hooks";
+import { all, str, type Memory, type Rec } from "../core/memory";
 import { titleOf } from "../core/schema";
-import { momentsOf, spanOf, type Moment, type Span } from "../core/story";
+import { editsOf, loadOf, momentsOf, rushOf, spanOf, type Moment, type Span } from "../core/story";
 import { inLine } from "../memory/tell";
 import { memory, settings } from "../state/central";
 import { pageOf, slugFor } from "../state/links";
@@ -10,7 +10,7 @@ import { toProject, toTimeline } from "../state/route";
 import { projects } from "../state/store";
 import { say } from "../state/toast";
 import { wear } from "../space/tints";
-import { N, countOf, day, daysBetween, toDate } from "../words";
+import { N, count, countOf, day, daysBetween, toDate } from "../words";
 import { Btn, Empty } from "../ui/bits";
 import { Live } from "../ui/Live";
 import { Screen } from "../ui/Screen";
@@ -21,7 +21,18 @@ interface Thread {
   r: Rec;
   span: Span;
   moments: Moment[];
+  /** changes to its code by day */ edits: Map<string, number>;
+  /** all that was written down, by day */ load: Map<string, number>;
+  /** the stretch in which most was done */ rush: { from: string; to: string } | undefined;
 }
+function threadOf(m: Memory, r: Rec, today: string): Thread | undefined {
+  const moments = momentsOf(m, r.id).filter((x) => x.day <= today),
+    edits = new Map([...editsOf(m, r)].filter(([d]) => d <= today)),
+    load = loadOf(moments, edits),
+    span = spanOf(m, r, moments);
+  return span && span.from <= today ? { r, span, moments, edits, load, rush: rushOf(load, span.from, span.to || today) } : undefined;
+}
+const between = (x: { from: string; to: string }) => (x.from === x.to ? `في ${day(x.from)}` : `بين ${day(x.from)} و${day(x.to)}`);
 const colorOf = (r: Rec) => projects.value.find((p) => p.rec === r.id)?.color;
 /** 16 days, 2 months, a year: as exact as the length deserves. */
 export function lasted(from: string, to: string): string {
@@ -62,14 +73,9 @@ function marksOf(from: string, to: string): { day: string; name: string }[] {
 export function Timeline() {
   const m = memory.value,
     { today } = settings(),
-    threads = all(m, "project").flatMap((r): Thread[] => {
-      const moments = momentsOf(m, r.id).filter((x) => x.day <= today),
-        span = spanOf(m, r, moments);
-      return span && span.from <= today ? [{ r, span, moments }] : [];
-    }),
+    threads = all(m, "project").flatMap((r) => threadOf(m, r, today) ?? []),
     first = threads.map((t) => t.span.from).sort()[0] ?? today,
     at = placeIn(first, today),
-    marks = marksOf(first, today).filter((x) => at(x.day) > 8 && at(x.day) < 74),
     of = (...status: string[]) => threads.filter((t) => status.includes(t.r.status)).sort((a, b) => b.span.from.localeCompare(a.span.from)),
     groups: [title: string, list: Thread[]][] = [
       ["يُعمل عليها الآن", of("active", "idea")],
@@ -83,15 +89,8 @@ export function Timeline() {
       </Screen>
     );
   return (
-    <Screen kind="times" title="الخط الزمني" say="كل خيط مشروع. يبدأ من يوم بدايته، وكل نقطة عليه يوم سُجّل فيه عمل.">
-      <div class="scale" aria-hidden>
-        {marks.map((x) => (
-          <span key={x.day} style={{ insetInlineStart: `${at(x.day)}%` }}>
-            {x.name}
-          </span>
-        ))}
-        <span class="now">اليوم</span>
-      </div>
+    <Screen kind="times" title="الخط الزمني" say="كل خيط مشروع. يعرض ويضيء حيث كثر العمل، ويرقّ حيث قلّ.">
+      <Scale from={first} today={today} />
       {groups.map(
         ([title, list]) =>
           list.length > 0 && (
@@ -108,6 +107,7 @@ export function Timeline() {
                         {t.r.title}
                       </span>
                       <span class="row-say">{wordsFor(t, today)}</span>
+                      {t.rush && <span class="row-say rush">{`أكثر العمل ${between(t.rush)}`}</span>}
                       <Track t={t} at={at} today={today} />
                     </a>
                   </li>
@@ -119,21 +119,58 @@ export function Timeline() {
     </Screen>
   );
 }
-/** One thread: where it begins, the days on which something was done, and an end that is closed or still alight. */
+/** One thread: thin where little was done and wide and bright where much was, with an end that is closed or still alight. */
+const HIGH = 44;
 function Track({ t, at, today }: { t: Thread; at: (d: string) => number; today: string }) {
-  const a = at(t.span.from),
+  const id = useId(),
+    a = at(t.span.from),
     b = at(t.span.to || today),
-    days = new Map<string, number>();
-  for (const x of t.moments) days.set(x.day, (days.get(x.day) ?? 0) + 1);
+    marks = [...t.load].map(([d, n]) => [at(d), n] as const),
+    // a day is a soft hill and no needle: about as wide as a finger's breadth of the line
+    soft = 1.3,
+    points = Array.from({ length: 161 }, (_, i) => a + ((b - a) * i) / 160),
+    sums = points.map((x) => marks.reduce((s, [p, n]) => s + n * Math.exp(-((x - p) ** 2) / (2 * soft * soft)), 0)),
+    // a day with one or two records is no rush, even where it is the busiest there was
+    most = Math.max(...sums, 5),
+    share = sums.map((s) => (t.load.size ? Math.sqrt(s / most) : 0)),
+    // time runs from the right
+    X = (x: number) => (100 - x).toFixed(2),
+    half = (v: number) => 0.9 + v * (HIGH / 2 - 5),
+    line = (sign: 1 | -1) => points.map((x, i) => `${X(x)} ${(HIGH / 2 + sign * half(share[i]!)).toFixed(2)}`);
   return (
     <span class={`track ${t.r.status}`} aria-hidden>
-      <i class="way" style={{ insetInlineStart: `${a}%`, width: `${b - a}%` }} />
-      {[...days].map(([d, n]) => (
-        <i key={d} class="dot" style={{ insetInlineStart: `${at(d)}%`, "--s": `${Math.min(9, 4 + n)}px` }} />
-      ))}
+      {b > a && (
+        <svg viewBox={`0 0 100 ${HIGH}`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={X(a)} x2={X(b)} y1="0" y2="0">
+              {points.map(
+                (x, i) =>
+                  i % 4 === 0 && <stop key={i} offset={(x - a) / (b - a)} stop-color="var(--tint)" stop-opacity={0.3 + 0.7 * share[i]!} />,
+              )}
+            </linearGradient>
+          </defs>
+          <path d={`M${line(-1).join("L")}L${line(1).reverse().join("L")}Z`} fill={`url(#${id})`} />
+        </svg>
+      )}
       <i class="from" style={{ insetInlineStart: `${a}%` }} />
       <i class="to" style={{ insetInlineStart: `${b}%` }} />
     </span>
+  );
+}
+/** The months or years over a line of time. */
+function Scale({ from, today }: { from: string; today: string }) {
+  const at = placeIn(from, today);
+  return (
+    <div class="scale" aria-hidden>
+      {marksOf(from, today)
+        .filter((x) => at(x.day) > 8 && at(x.day) < 74)
+        .map((x) => (
+          <span key={x.day} style={{ insetInlineStart: `${at(x.day)}%` }}>
+            {x.name}
+          </span>
+        ))}
+      <span class="now">اليوم</span>
+    </div>
   );
 }
 
@@ -154,11 +191,12 @@ export function Story({ id }: { id: string }) {
         </div>
       </Screen>
     );
-  const moments = momentsOf(m, r.id).filter((x) => x.day <= today),
-    span = spanOf(m, r, moments),
-    days = new Map<string, Rec[]>();
-  for (const x of moments) days.set(x.day, [...(days.get(x.day) ?? []), x.rec]);
-  const list = [...days].sort((a, b) => b[0].localeCompare(a[0])),
+  const t = threadOf(m, r, today),
+    span = t?.span,
+    days = new Map<string, Rec[]>([...(t?.edits.keys() ?? [])].map((d) => [d, []]));
+  for (const x of t?.moments ?? []) days.set(x.day, [...(days.get(x.day) ?? []), x.rec]);
+  const top = Math.max(1, ...(t?.load.values() ?? [])),
+    list = [...days].sort((a, b) => b[0].localeCompare(a[0])),
     set = (values: Record<string, string>, word: string) => {
       const undo = amend(r.id, values, `${word}: ${r.title}`);
       say(word, "good", { label: "تراجع", run: undo });
@@ -166,7 +204,11 @@ export function Story({ id }: { id: string }) {
     },
     stage = inLine(m, str(r.data.stage));
   return (
-    <Screen kind="times" title={r.title} say={span ? `${wordsFor({ r, span, moments }, today)}.` : "لم يبدأ بعد."}>
+    <Screen
+      kind="times"
+      title={r.title}
+      say={t ? `${wordsFor(t, today)}.${t.rush ? ` أكثر العمل ${between(t.rush)}.` : ""}` : "لم يبدأ بعد."}
+    >
       {fix ? (
         <Dates r={r} span={span} onSay={(v) => set(v, "صُحّحت التواريخ")} onBack={() => setFix(false)} />
       ) : (
@@ -181,6 +223,12 @@ export function Story({ id }: { id: string }) {
             ))}
         </div>
       )}
+      {t && (
+        <div class="alone" style={wear(colorOf(r))}>
+          <Scale from={t.span.from} today={today} />
+          <Track t={t} at={placeIn(t.span.from, today)} today={today} />
+        </div>
+      )}
       <ol class="story" style={wear(colorOf(r))}>
         {span && (
           <li class={span.to ? "shut" : "alight"}>
@@ -189,8 +237,9 @@ export function Story({ id }: { id: string }) {
           </li>
         )}
         {list.slice(0, most).map(([d, recs]) => (
-          <li key={d}>
+          <li key={d} style={{ "--s": `${Math.round(8 + 14 * Math.sqrt((t?.load.get(d) ?? 0) / top))}px` }}>
             <b>{day(d)}</b>
+            {!!t?.edits.get(d) && <p>{`${count(t.edits.get(d)!, N.edit)} على الكود`}</p>}
             <ul>
               {recs.map((x) => (
                 <li key={x.id}>

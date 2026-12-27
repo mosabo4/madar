@@ -113,6 +113,22 @@ describe("what is known of an agent", () => {
     expect(whoDid(m, act({ body: "Agent: agent-codex\nCo-Authored-By: X <noreply@anthropic.com>" }), ["me"])).toBe("agent-codex");
     expect(whoDid(m, act({ body: "Co-Authored-By: X <noreply@anthropic.com>", author: "me" }), ["me"])).toBe("agent-claude");
     expect(whoDid(m, act({ author: "codex" }), ["me"])).toBe("agent-codex");
+    // two accounts of one tool sign alike: only the line with the name tells them apart
+    const second = file("agents/claude-2/README.md", {
+        id: "agent-claude-2",
+        type: "agent",
+        title: "Claude العمل",
+        tool: "Claude Code",
+        status: "registered",
+        twin: "agent-claude",
+        signs: ["noreply@anthropic.com"],
+        created: "2026-06-10",
+      }),
+      both = memory(agent("claude", { signs: ["noreply@anthropic.com"] }), second),
+      robot = "Co-Authored-By: X <noreply@anthropic.com>";
+    expect(whoDid(both, act({ body: robot, date: "2026-06-01T10:00:00Z" }), ["me"])).toBe("agent-claude");
+    expect(whoDid(both, act({ body: robot, date: "2026-06-12T10:00:00Z", author: "x" }), ["me"])).toBe("");
+    expect(whoDid(both, act({ body: `Agent: agent-claude-2\n${robot}`, date: "2026-06-12T10:00:00Z" }), ["me"])).toBe("agent-claude-2");
     expect(whoDid(m, act({ author: "me" }), ["me"])).toBe("owner");
     expect(whoDid(m, act({ body: "Agent: agent-stranger" }), ["me"])).toBe("");
   });

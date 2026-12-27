@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMemory } from "../../src/core/memory";
 import { edited } from "../../src/core/make";
-import { momentsOf, spanOf } from "../../src/core/story";
+import { editsOf, loadOf, momentsOf, readActivity, rushOf, spanOf, writeActivity } from "../../src/core/story";
 import { readSchemas } from "../../src/core/schema";
 import { starter } from "./fix";
 
@@ -39,6 +39,30 @@ describe("the way of a project through time", () => {
   });
   it("has a point for a day of work", () => {
     expect(momentsOf(memory("status: active"), "project-a").map((x) => [x.day, x.rec.id])).toEqual([["2026-03-04", "session-s"]]);
+  });
+  it("counts the code by day, and a copy that holds less takes nothing away", () => {
+    const one = writeActivity({}, "app", { "2026-03-04": 5, "2026-03-05": 2 }),
+      two = writeActivity(readActivity(one), "app", { "2026-03-05": 1, "2026-03-06": 4 });
+    expect(readActivity(two)).toEqual({ app: { "2026-03-04": 5, "2026-03-05": 2, "2026-03-06": 4 } });
+    expect(readActivity("not json")).toEqual({});
+    const m = memory("status: active", { path: "projects/a/activity.json", text: two }),
+      r = m.records.get("project-a")!,
+      load = loadOf(momentsOf(m, r.id), editsOf(m, r));
+    expect(load.get("2026-03-04")).toBe(6);
+  });
+  it("finds the stretch in which most was done, and none where the work was even or too little", () => {
+    const days = (x: Record<string, number>) => new Map(Object.entries(x));
+    expect(
+      rushOf(
+        days({ "2026-03-01": 1, "2026-03-10": 9, "2026-03-11": 12, "2026-03-12": 10, "2026-03-20": 1, "2026-03-28": 2 }),
+        "2026-03-01",
+        "2026-04-01",
+      ),
+    ).toEqual({ from: "2026-03-10", to: "2026-03-12" });
+    expect(
+      rushOf(days({ "2026-03-01": 3, "2026-03-02": 3, "2026-03-03": 3, "2026-03-04": 3 }), "2026-03-01", "2026-03-04"),
+    ).toBeUndefined();
+    expect(rushOf(days({ "2026-03-01": 1, "2026-03-02": 2 }), "2026-03-01", "2026-04-01")).toBeUndefined();
   });
   it("writes down by itself when a project begins, ends and goes on", () => {
     const s = schemas.get("project"),

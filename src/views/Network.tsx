@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { AgentState } from "../core/agents";
+import { twinsOf, type AgentState } from "../core/agents";
+import { byOwner } from "../core/make";
 import { all, schemaOf, str, strings, type Rec } from "../core/memory";
 import { nameOf } from "../core/schema";
 import { answersLeft, notesLeft, waitingHandoffs } from "../core/work";
@@ -7,12 +8,13 @@ import { tally } from "../memory/tell";
 import { acts, central, config, heard, memory, settings } from "../state/central";
 import { pageOfPath } from "../state/links";
 import { agentState, network } from "../state/network";
-import { decide, why } from "../state/records";
-import { toForm, toList, toRecord, toTime } from "../state/route";
+import { amend, decide, makeNow, why } from "../state/records";
+import { go, toForm, toList, toRecord, toTime } from "../state/route";
 import { source } from "../state/store";
 import { copy, say } from "../state/toast";
 import { N, ago, count, countOf, dirOf, fullDay, num } from "../words";
-import { Btn, Row, Rows } from "../ui/bits";
+import type { ApiError } from "../github/types";
+import { Btn, Fault, Row, Rows } from "../ui/bits";
 import { RecLink } from "../ui/Live";
 import { Names } from "../ui/Names";
 import { Words } from "../ui/Rec";
@@ -103,6 +105,7 @@ export function AgentPage({ r, part }: { r: Rec; part: string }) {
   const a = agentState(r.id);
   if (!a) return <main id="main" />;
   if (part === "connect") return <Connect r={r} />;
+  if (part === "account") return <Account key={r.id} r={r} />;
   if (part === "files") return <Files a={a} />;
   return <Agent a={a} />;
 }
@@ -261,6 +264,7 @@ function Agent({ a }: { a: AgentState }) {
             {paused ? "أعده إلى العمل" : "أوقفه"}
           </Btn>
         )}
+        {!why.value && r.status === "registered" && <Btn href={toRecord(r.id, "account")}>عندي حساب آخر فيه</Btn>}
         <Btn onClick={() => setMore(!more)} expanded={more}>
           التفاصيل
         </Btn>
@@ -359,7 +363,7 @@ function Files({ a }: { a: AgentState }) {
 }
 
 /** What to say to an assistant once, so that it works on this memory as it should. */
-export function messageFor(r: Rec, full: string, branch: string): string {
+export function messageFor(r: Rec, full: string, branch: string, twins = 1): string {
   const slug = r.id.replace(/^agent-/, ""),
     way = str(r.data.connects);
   if (way === "copy" || way === "none")
@@ -372,9 +376,11 @@ export function messageFor(r: Rec, full: string, branch: string): string {
   return [
     `ذاكرتي المشتركة في المستودع ${full}، الفرع ${branch}.`,
     `اقرأ AGENTS.md فيه أولًا، ثم START_HERE.md، واعمل بما فيهما.`,
-    `أنت مسجل فيها بالمعرّف ${r.id}.`,
+    twins > 1
+      ? `عندي ${twins === 2 ? "حسابان" : "أكثر من حساب"} في هذه الأداة. أنت الحساب «${r.title}»، ومعرّفك فيها ${r.id}. اكتب به وحده، وتذكّره في كل محادثة من هذا الحساب.`
+      : `أنت مسجل فيها بالمعرّف ${r.id}.`,
     way === "git"
-      ? `ابدأ كل عمل بهذا الأمر، ففيه يفتح لك جلسة ويعطيك ما يخص المهمة فقط:\nnode system/tools/memory.mjs start --agent ${slug} --project <المشروع> "المهمة"`
+      ? `ابدأ كل عمل بهذا الأمر، ففيه يفتح لك جلسة ويعطيك ما يخص المهمة فقط:\nnode system/tools/memory.mjs start --agent ${slug}${twins > 1 ? " --sure" : ""} --project <المشروع> "المهمة"`
       : `لا تستطيع تشغيل الأوامر، فاتبع system/PROTOCOL.md: ملف جلسة في بداية العمل، وسجل مستقل لكل معلومة، وملف الجلسة في آخره.`,
     `وقّع كل تعديل بهذا السطر في آخر رسالته:\nAgent: ${r.id}`,
     `ما يحتاج جوابي اسألني عنه في المحادثة أولًا، سؤالًا واحدًا في المرة. ما لم أجب عنه سجّله سؤالًا، فأجيب عنه من الموقع.`,
@@ -383,7 +389,8 @@ export function messageFor(r: Rec, full: string, branch: string): string {
 }
 function Connect({ r }: { r: Rec }) {
   const c = central.value!,
-    text = messageFor(r, c.full, c.branch),
+    others = twinsOf(memory.value, r.id).filter((x) => x.status === "registered"),
+    text = messageFor(r, c.full, c.branch, others.length),
     way = str(r.data.connects),
     hand = way === "copy" || way === "none";
   return (
@@ -392,7 +399,9 @@ function Connect({ r }: { r: Rec }) {
       say={
         hand
           ? "لا يصل هذا الوكيل إلى GitHub. ألصق له الرسالة، ثم انسخ له السياق من صفحة المشروع في كل محادثة."
-          : "ألصق هذه الرسالة في أول محادثة معه، أو ضعها في تعليماته الثابتة. يثبت اتصاله هنا بعد أول جلسة يكتبها."
+          : others.length > 1
+            ? "افتح هذا الحساب نفسه، وألصق فيه هذه الرسالة. لكل حساب رسالته، فلا يختلط عمل أحدهما بالآخر."
+            : "ألصق هذه الرسالة في أول محادثة معه، أو ضعها في تعليماته الثابتة. يثبت اتصاله هنا بعد أول جلسة يكتبها."
       }
     >
       <div class="act">
@@ -404,7 +413,97 @@ function Connect({ r }: { r: Rec }) {
       <div class="raw" dir="auto">
         {text}
       </div>
+      {!hand && others.length > 1 && (
+        <Rows class="first">
+          {others
+            .filter((x) => x.id !== r.id)
+            .map((x) => (
+              <Row key={x.id} href={toRecord(x.id, "connect")}>{`رسالة ${x.title}`}</Row>
+            ))}
+        </Rows>
+      )}
       {!hand && <p class="foot">يحتاج إلى حساب أو مفتاح GitHub يصل إلى هذا المستودع. لا تلصق مفتاحًا في المحادثة ولا في الذاكرة.</p>}
+    </Screen>
+  );
+}
+
+/** A second account of the same tool. Both get a name that tells them apart, because the tool signs alike in both. */
+function Account({ r }: { r: Rec }) {
+  const list = twinsOf(memory.value, r.id),
+    first = list.length < 2,
+    [mine, setMine] = useState(first ? "" : r.title),
+    [other, setOther] = useState(""),
+    [busy, setBusy] = useState(false),
+    [err, setErr] = useState<ApiError | null>(null),
+    names = [mine, other].map((x) => x.trim()),
+    same = !!names[1] && (names[0] === names[1] || all(memory.value, "agent").some((x) => x.id !== r.id && x.title.trim() === names[1])),
+    ready = !!names[0] && !!names[1] && !same;
+  const send = async () => {
+    if (!ready || busy) return;
+    setBusy(true);
+    setErr(null);
+    const root = str(r.data.twin) || r.id,
+      base = root.replace(/^agent-/, ""),
+      taken = memory.value.records;
+    let n = 2;
+    while (taken.has(`agent-${base}-${n}`)) n++;
+    const pick = (k: string) => (r.data[k] === undefined ? {} : { [k]: r.data[k] }),
+      fate = await makeNow(
+        "agent",
+        {
+          title: names[1],
+          names: [names[1]],
+          status: "registered",
+          twin: root,
+          ...pick("tool"),
+          ...pick("maker"),
+          ...pick("connects"),
+          ...pick("may"),
+          ...pick("paths"),
+          ...pick("projects"),
+          ...pick("signs"),
+          ...byOwner(undefined, settings().today, undefined, "موقع الذاكرة"),
+        },
+        {},
+        [],
+        { slug: `${base}-${n}` },
+      );
+    setBusy(false);
+    if (fate.at === "failed") {
+      setErr(fate.error);
+      return;
+    }
+    if (names[0] !== r.title)
+      amend(r.id, { title: names[0], names: [...new Set([...strings(r.data.names), names[0]!])] }, `اسم الحساب: ${names[0]}`);
+    say(fate.at === "kept" ? "يُحفظ حين يعود الاتصال" : "سُجّل الحساب", "good");
+    go(toRecord(fate.id, "connect"), "replace");
+  };
+  return (
+    <Screen kind="form" title="سمّ كل حساب" say="يظهر كل حساب وحده في الشبكة، بجلساته وتعديلاته ومهامه. الأسماء لك، فلا تكتب فيها بريدًا.">
+      <form
+        class="fields"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <label>
+          {first ? "الحساب الذي تستعمله الآن" : "هذا الحساب"}
+          <input class="field" value={mine} placeholder={`${r.title} الشخصي`} onInput={(e) => setMine(e.currentTarget.value)} />
+        </label>
+        <label>
+          الحساب الآخر
+          <input class="field" value={other} placeholder={`${r.title} العمل`} onInput={(e) => setOther(e.currentTarget.value)} />
+        </label>
+        {same && <p class="err">هذا الاسم مستعمل. اختر اسمًا يفرّق بينهما.</p>}
+        {first && <p class="soft">ما سُجّل حتى الآن يبقى للحساب الأول، لأن السجلات القديمة لا تقول من أي حساب كُتبت.</p>}
+        <Fault e={err} project="" />
+        <div class="act">
+          <Btn main type="submit" busy={busy} disabled={!ready}>
+            سجّل الحساب
+          </Btn>
+        </div>
+      </form>
     </Screen>
   );
 }
