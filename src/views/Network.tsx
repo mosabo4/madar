@@ -61,7 +61,7 @@ export function NetworkPage() {
         {all(m, "issue").length > 0 && <Btn href={toList("issue")}>{broken ? `المشاكل، ${broken}` : "المشاكل"}</Btn>}
       </div>
       <p class="foot">
-        {!why.value && <Btn href={toForm("agent")}>أضف وكيلًا</Btn>}{" "}
+        <Btn href="#/join">أضف وكيلًا</Btn>{" "}
         <Btn onClick={() => setHow(!how)} expanded={how}>
           كم وكيلًا متصل؟
         </Btn>

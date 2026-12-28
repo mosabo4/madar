@@ -615,6 +615,36 @@ walk("وكيل: تقييم عمله، وصلاحياته، ورسالة الات
   ok(/لا تستطيع الوصول/.test(gemini) && !/memory\.mjs/.test(gemini), "the message for Gemini is wrong");
   ok(!`${codex}${gemini}`.includes(g.key), "a key stands in the message");
 });
+walk("أضف وكيلًا: برومبت واحد يُنسخ، والتسجيل باليد باقٍ", async (open) => {
+  const g = await central(),
+    copied = async (t) => {
+      await t.c.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await t.go("#/network");
+      await t.tap("أضف وكيلًا");
+      await t.title("أضف وكيلًا");
+      await t.tap("انسخ البرومبت");
+      await t.says("نُسخ البرومبت");
+      return t.p.evaluate(() => navigator.clipboard.readText());
+    };
+  const t = await open(g),
+    text = await copied(t);
+  ok(text.includes(`${MEMORY} على GitHub، الفرع ${g.repos.get(MEMORY).base}`), "the text does not say where the memory is");
+  ok(/AGENTS\.md/.test(text) && /memory\.mjs new agent/.test(text) && /twin=/.test(text), "the text does not say how to register");
+  ok(!text.includes(g.key), "a key stands in the text");
+  onlyRead(g);
+  await t.back("الشبكة");
+  await t.title("من يعمل على ذاكرتك");
+  await t.tap("أضف وكيلًا");
+  await t.tap("سجّله بنفسك");
+  await same(t.at, "#/form/agent", "the page for registering by hand");
+  // a memory with words of its own for a newcomer is asked for those
+  g.commit(MEMORY, "برومبت", {
+    "projects/yawmi/resources/join-prompt.md":
+      "---\nid: resource-join-prompt\ntype: resource\ntitle: برومبت الانضمام\nkind: prompt\nstatus: current\nprompt: |-\n  أهلًا.\n  اقرأ الذاكرة.\n---\n",
+  });
+  const own = await copied(await open(g));
+  ok(own === "أهلًا.\nاقرأ الذاكرة.", `not the words of the memory itself: ${own}`);
+});
 walk("مهمة لـ Claude من صفحة المشروع، ثم موافقة ومراجعة", async (open) => {
   const g = await central(),
     t = await open(g);
@@ -804,6 +834,7 @@ const YAWMI = "#/p/yawmi",
     "#/form/project",
     "#/form/domain",
     "#/form/agent",
+    "#/join",
     ...["rule", "task", "idea", "identity", "showcase", "pattern", "lesson", "resource", "note", "session", "issue"].map((x) => `#/l/${x}`),
     "#/d/domain-design",
     "#/d/domain-gis",

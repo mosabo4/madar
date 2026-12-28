@@ -31,6 +31,7 @@ export function sceneOf(r: Route, was: Scene): Scene {
     area = (id: string) => at("brain", topOf(m, id));
   if (r.page === "home") return at(door.value || "galaxy");
   if (r.page === "galaxy" || r.page === "brain" || r.page === "network") return at(r.page);
+  if (r.page === "join") return at("network");
   if (r.page === "project") return at("galaxy", r.id);
   if (r.page === "area") return area(r.id);
   if (r.page === "record") {

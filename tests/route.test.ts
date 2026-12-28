@@ -53,6 +53,7 @@ describe("the way back", () => {
       return r.behind.value;
     };
     expect(up("#/")).toBe("");
+    expect(up("#/join")).toBe("#/network");
     expect(up("#/p/marsa")).toBe("#/");
     expect(up("#/p/marsa/notes")).toBe("#/p/marsa");
     expect(up("#/p/marsa/notes?id=N-001")).toBe("#/p/marsa/notes");

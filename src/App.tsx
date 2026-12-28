@@ -20,6 +20,7 @@ import { Galaxy } from "./views/Galaxy";
 import { Home, Opening } from "./views/Home";
 import { Ideas, KeepIdea } from "./views/Ideas";
 import { Inbox } from "./views/Inbox";
+import { JoinPage } from "./views/Join";
 import { ListPage } from "./views/List";
 import { NetworkPage } from "./views/Network";
 import { New } from "./views/New";
@@ -106,6 +107,7 @@ const PART: Partial<Record<Route["page"], string>> = {
   brain: "brain",
   area: "brain",
   network: "network",
+  join: "network",
   inbox: "inbox",
   ideas: "inbox",
   context: "context",
@@ -154,6 +156,8 @@ function PageOf({ r, solo }: { r: Route; solo?: boolean }) {
       return r.id ? <Story key={r.id} id={r.id} /> : <Timeline />;
     case "todo":
       return <Todo />;
+    case "join":
+      return <JoinPage />;
     case "context":
       return <ContextPage q={r.q} />;
     case "time":

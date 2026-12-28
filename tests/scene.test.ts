@@ -188,6 +188,7 @@ describe("the picture behind a page", () => {
     expect(open("#/d/domain-colour")).toEqual(["brain", "domain-design"]);
     expect(open("#/r/rule-both")).toEqual(["brain", "domain-writing"]);
     expect(open("#/waiting")).toEqual(["brain", "domain-writing"]);
+    expect(open("#/join")).toEqual(["network", null]);
     expect(open("#/network")).toEqual(["network", null]);
     // a session is seen among the work of its assistant, and in its project when one comes from there
     expect(open("#/r/session-one")).toEqual(["network", "agent-helper"]);
